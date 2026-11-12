@@ -1,1 +1,40 @@
-import PublicLayout from '../../Layouts/PublicLayout'; import ServiceHeader from '../../Components/ServiceHeader'; import ServiceItem from '../../Components/ServiceItem'; import { Service } from '../../types/models'; export default function Services({services=[]}:{services:Service[]}){return <PublicLayout><ServiceHeader title="Everything your project needs." description="From architecture and interiors to construction and project management, we carry the work through."/><section className="bg-white px-6 py-12 lg:px-12"><div className="mx-auto max-w-7xl">{services.map((s,i)=><ServiceItem key={s.id} service={s} index={i}/>)}</div></section></PublicLayout>}
+import PublicLayout from '../../Layouts/PublicLayout';
+import BackButton from '../../Components/BackButton';
+import CTABand from '../../Components/CTABand';
+import ServiceHeader from '../../Components/ServiceHeader';
+import ServiceItem from '../../Components/ServiceItem';
+import { Service } from '../../types/models';
+
+export default function Services({ services = [] }: { services?: Service[] }) {
+    return (
+        <PublicLayout>
+            <ServiceHeader>
+                <BackButton href="/" label="Back to Home" variant="white" />
+                <span className="mt-3 mb-1 block font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-sand sm:mt-6 sm:mb-3 sm:text-xs">
+                    What We Do
+                </span>
+                <h1 className="font-display text-2xl font-semibold leading-tight text-warm-white sm:text-[clamp(42px,5vw,72px)]">
+                    Services
+                </h1>
+                <p className="mt-2 max-w-2xl font-body text-sm leading-snug text-pale-sand sm:mt-5 sm:text-lg sm:leading-relaxed">
+                    From the first feasibility study to the final handover, our integrated team brings every stage of your project together.
+                </p>
+            </ServiceHeader>
+
+            <section className="bg-warm-white px-6 py-12 lg:px-12">
+                <div className="mx-auto max-w-[1440px] space-y-0">
+                    {services.map((service, index) => (
+                        <ServiceItem key={service.id} service={service} index={index} />
+                    ))}
+                </div>
+            </section>
+
+            <CTABand
+                headline="Not Sure What You Need?"
+                subline="Book a free 30-minute consultation."
+                primaryCta={{ label: 'Book Consultation', href: '/contact' }}
+                secondaryCta={{ label: 'Call Us', href: 'tel:+254712345678' }}
+            />
+        </PublicLayout>
+    );
+}
