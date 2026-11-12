@@ -1,0 +1,1 @@
+import e from"./ContentPage-DuLHxVVA.js";import{t}from"./app-BlTl7Poa.js";var n=t();function r(){return(0,n.jsx)(e,{page:`design-build`})}export{r as default};

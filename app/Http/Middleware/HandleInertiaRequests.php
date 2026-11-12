@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
+use App\Support\DbSafe;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,6 +40,12 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'careersEnabled' => fn () => DbSafe::call(
+                fn () => Setting::query()
+                    ->where('key', 'enableCareersPortal')
+                    ->value('value') === 'true',
+                false,
+            ),
         ];
     }
 }

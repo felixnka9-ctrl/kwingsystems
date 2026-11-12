@@ -1,3 +1,79 @@
 import { Link } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import { getImageUrl } from '../lib/getImageUrl';
 import { Project } from '../types/models';
-export default function ProjectsFilter({projects=[],category=''}:{projects?:Project[];category?:string}){const categories=['All',...Array.from(new Set(projects.map(p=>p.category)))];return <div><div className="mb-10 flex flex-wrap gap-2">{categories.map(c=><Link key={c} href={c==='All'?'/projects':`/projects?category=${encodeURIComponent(c)}`} className={`rounded-full border px-5 py-2 font-body text-sm transition ${(!category&&c==='All')||category===c?'border-deep-navy bg-deep-navy text-white':'border-pale-sand text-charcoal hover:border-sand'}`}>{c}</Link>)}</div>{projects.length?<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{projects.map(p=><Link key={p.id} href={`/projects/${p.id}`} className="group overflow-hidden rounded-2xl border border-pale-sand bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><div className="aspect-[4/3] overflow-hidden"><img src={p.image} alt={p.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105"/></div><div className="p-5"><p className="font-mono text-[10px] uppercase tracking-widest text-sand">{p.category} · {p.location}</p><h3 className="mt-2 font-display text-2xl text-deep-navy">{p.title}</h3><p className="mt-2 line-clamp-2 font-body text-sm text-muted-text">{p.description}</p></div></Link>)}</div>:<div className="rounded-2xl border border-dashed border-pale-sand p-16 text-center font-body text-muted-text">No projects found in this category.</div>}</div>}
+
+export default function ProjectsFilter({ projects = [] }: { projects?: Project[] }) {
+    const [activeCategory, setActiveCategory] = useState('All');
+
+    const categories = useMemo(() => {
+        const uniqueCategories = new Set(projects.map((project) => project.category));
+
+        return ['All', ...Array.from(uniqueCategories)];
+    }, [projects]);
+
+    const filteredProjects = useMemo(() => {
+        return projects.filter((project) => activeCategory === 'All' || project.category === activeCategory);
+    }, [projects, activeCategory]);
+
+    return (
+        <>
+            <section className="sticky top-20 z-30 border-b border-pale-sand bg-warm-white px-6 py-4 shadow-sm lg:px-12">
+                <div className="mx-auto flex max-w-[1440px] flex-wrap gap-2">
+                    {categories.map((category) => (
+                        <button
+                            key={category}
+                            type="button"
+                            onClick={() => setActiveCategory(category)}
+                            className={activeCategory === category
+                                ? 'rounded-full border border-deep-navy bg-deep-navy px-5 py-2 font-body text-sm text-warm-white transition-all duration-300'
+                                : 'rounded-full border border-pale-sand px-5 py-2 font-body text-sm text-muted-text transition-all duration-300 hover:border-sand hover:text-charcoal'}
+                        >
+                            {category}
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            <section className="min-h-[50vh] bg-warm-white px-6 py-12 lg:px-12">
+                <div className="mx-auto max-w-[1440px]">
+                    {filteredProjects.length === 0 ? (
+                        <div className="py-20 text-center">
+                            <p className="font-body text-lg text-gray-500">No projects match your selected filters.</p>
+                            <button
+                                type="button"
+                                onClick={() => setActiveCategory('All')}
+                                className="mt-4 font-medium text-sand underline hover:text-deep-navy"
+                            >
+                                Clear Filters
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {filteredProjects.map((project) => (
+                                <Link key={project.id} href={'/projects/' + project.id} className="group block cursor-pointer">
+                                    <div className="aspect-[4/3] overflow-hidden rounded-lg bg-gray-100">
+                                        <img
+                                            src={getImageUrl(project.image)}
+                                            alt={project.title}
+                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                        />
+                                    </div>
+                                    <h3 className="mt-4 font-body text-lg font-medium text-charcoal transition-colors group-hover:text-sand">
+                                        {project.title}
+                                    </h3>
+                                    <p className="mt-1 font-body text-xs text-muted-text">
+                                        {project.category} · {project.location}
+                                    </p>
+                                    {project.description && (
+                                        <p className="mt-2 line-clamp-2 font-body text-sm text-muted-text">{project.description}</p>
+                                    )}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </section>
+        </>
+    );
+}
