@@ -1,0 +1,2 @@
+import { useState } from 'react';
+export default function GalleryImageManager({images=[],onChange}:{images?:string[];onChange:(images:string[])=>void}){const [value,setValue]=useState(images.join('\n'));return <div><label className="block text-sm font-medium">Gallery image URLs</label><textarea value={value} onChange={e=>{setValue(e.target.value);onChange(e.target.value.split('\n').map(x=>x.trim()).filter(Boolean))}} rows={4} className="mt-2 w-full rounded-lg border border-pale-sand p-3" placeholder="One URL per line"/></div>}

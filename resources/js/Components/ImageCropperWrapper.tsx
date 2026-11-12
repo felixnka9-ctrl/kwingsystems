@@ -1,0 +1,4 @@
+import { useState } from 'react';
+import ReactCrop, { Crop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+export default function ImageCropperWrapper({onComplete}:{onComplete:(file:File)=>void}){const [src,setSrc]=useState('');const [crop,setCrop]=useState<Crop>({unit:'%',x:10,y:10,width:80,height:80});return <div className="space-y-3"><input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(file)setSrc(URL.createObjectURL(file))}} className="block w-full text-sm"/>{src&&<><ReactCrop crop={crop} onChange={c=>setCrop(c)}><img src={src} alt="Crop preview"/></ReactCrop><button type="button" onClick={()=>fetch(src).then(r=>r.blob()).then(blob=>onComplete(new File([blob],'cropped-image.jpg',{type:blob.type})))} className="rounded-lg bg-sand px-4 py-2 text-sm font-semibold text-deep-navy">Apply crop</button></>}</div>}

@@ -1,0 +1,3 @@
+import { Link } from '@inertiajs/react';
+import { ArrowUpRight } from 'lucide-react';
+export default function CTABand(){return <section className="bg-sand px-6 py-16 text-deep-navy lg:px-12"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 md:flex-row md:items-end"><div><span className="font-mono text-xs uppercase tracking-widest">Let’s build</span><h2 className="mt-2 max-w-2xl font-display text-4xl font-semibold leading-tight sm:text-6xl">Have a vision? Let’s make it real.</h2></div><Link href="/contact" className="inline-flex items-center gap-2 rounded-full bg-deep-navy px-6 py-3 font-body text-sm font-semibold text-white transition hover:bg-charcoal">Start a conversation <ArrowUpRight className="h-4 w-4"/></Link></div></section>}
