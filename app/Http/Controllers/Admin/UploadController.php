@@ -23,4 +23,20 @@ class UploadController extends Controller
             ),
         );
     }
+
+    public function diaspora(Request $request, FileUploadService $uploads)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,mov,webm,pdf,doc,docx|max:25600',
+        ]);
+
+        return response()->json(
+            $uploads->store(
+                $request->file('file'),
+                'diaspora',
+                ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov', 'webm', 'pdf', 'doc', 'docx'],
+                25600,
+            ),
+        );
+    }
 }

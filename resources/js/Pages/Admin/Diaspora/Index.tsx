@@ -1,1 +1,36 @@
-import { Link, useForm } from '@inertiajs/react'; import AdminLayout from '../../../Layouts/AdminLayout'; import { Plus, Trash2 } from 'lucide-react'; export default function Index({projects}:any){const form=useForm({});return <AdminLayout><div className="flex items-end justify-between"><div><p className="font-mono text-xs uppercase tracking-widest text-[#D2B896]">Admin / Diaspora</p><h1 className="mt-2 font-display text-4xl text-[#121A2D]">Diaspora projects</h1></div><Link href="/admin/diaspora-projects/create" className="inline-flex items-center gap-2 rounded-full bg-[#121A2D] px-4 py-2.5 text-sm font-semibold text-white"><Plus className="h-4 w-4"/>New project</Link></div><div className="mt-8 grid gap-4 md:grid-cols-2">{(projects?.data||[]).map((p:any)=><article key={p.id} className="rounded-2xl bg-white p-6 shadow-sm"><div className="flex justify-between gap-4"><div><span className="font-mono text-[10px] uppercase tracking-widest text-[#D2B896]">{p.status}</span><h2 className="mt-2 font-display text-2xl text-[#121A2D]">{p.title}</h2><p className="mt-1 text-sm text-gray-500">{p.client_name} · {p.location}</p></div><span className="font-mono text-sm text-gray-500">{p.access_code}</span></div><div className="mt-5 flex items-center justify-between text-sm"><Link href={`/admin/diaspora-projects/${p.id}`} className="text-[#8A6C45]">Manage updates →</Link><button onClick={()=>form.delete(`/admin/diaspora-projects/${p.id}`)} className="text-red-600"><Trash2 className="h-4 w-4"/></button></div></article>)}</div></AdminLayout>}
+import { Link } from '@inertiajs/react';
+import AdminLayout from '../../../Layouts/AdminLayout';
+import DiasporaProjectsTable from './DiasporaProjectsTable';
+import { Plus } from 'lucide-react';
+
+export default function Index({ projects = [] }: { projects?: any[] }) {
+    return (
+        <AdminLayout>
+            <div className="space-y-8 font-body">
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-gray-800 bg-[#121A2D] p-6 text-white shadow-md sm:flex-row sm:items-center">
+                    <div>
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#D2B896]">
+                            Diaspora Client Management Portal
+                        </span>
+                        <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+                            Running Diaspora Projects
+                        </h1>
+                        <p className="mt-1 font-body text-xs text-gray-400">
+                            Manage remote client construction projects, 5-digit access codes, weekly engineering reports &amp; client comments.
+                        </p>
+                    </div>
+
+                    <Link
+                        href="/admin/diaspora-projects/create"
+                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#D2B896] px-5 py-3 text-sm font-bold text-[#121A2D] shadow-md transition-colors hover:bg-[#e4cbaa]"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>New Diaspora Project</span>
+                    </Link>
+                </div>
+
+                <DiasporaProjectsTable initialProjects={projects} />
+            </div>
+        </AdminLayout>
+    );
+}

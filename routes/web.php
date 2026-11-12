@@ -47,6 +47,8 @@ Route::get('/career', [CareerController::class, 'index'])->name('career.index');
 Route::get('/career/{publicId}', [CareerController::class, 'show'])->name('career.show');
 Route::post('/career/{publicId}/apply', [CareerApplicationController::class, 'store'])->name('career.apply');
 Route::get('/diaspora', [DiasporaPortalController::class, 'index'])->name('diaspora.index');
+Route::post('/diaspora/verify', [DiasporaPortalController::class, 'verify'])->name('diaspora.verify');
+Route::post('/diaspora/contact', [DiasporaPortalController::class, 'submit'])->name('diaspora.contact');
 Route::get('/diaspora/portal/{accessCode}', [DiasporaPortalController::class, 'show'])->name('diaspora.portal');
 Route::post('/diaspora/portal/{accessCode}/comments', [DiasporaPortalController::class, 'comment'])->name('diaspora.comments.store');
 Route::post('/tracking/page-visit', [PageTrackerController::class, 'store'])->name('tracking.page-visit');
@@ -90,9 +92,11 @@ Route::middleware('auth')->group(function () {
         Route::patch('/careers-applications/{application}', [AdminJobApplicationController::class, 'update'])->name('careers.applications.update');
         Route::resource('diaspora-projects', AdminDiasporaProjectController::class)->parameters(['diaspora-projects' => 'diasporaProject']);
         Route::post('/diaspora-projects/{diasporaProject}/updates', [AdminDiasporaUpdateController::class, 'store'])->name('diaspora-projects.updates.store');
+        Route::post('/diaspora-projects/{diasporaProject}/updates/{diasporaUpdate}/comments', [AdminDiasporaUpdateController::class, 'reply'])->name('diaspora-updates.comments.store');
         Route::patch('/diaspora-updates/{diasporaUpdate}', [AdminDiasporaUpdateController::class, 'update'])->name('diaspora-updates.update');
         Route::delete('/diaspora-updates/{diasporaUpdate}', [AdminDiasporaUpdateController::class, 'destroy'])->name('diaspora-updates.destroy');
         Route::post('/upload', [UploadController::class, 'store'])->name('upload');
+        Route::post('/diaspora-upload', [UploadController::class, 'diaspora'])->name('diaspora.upload');
         Route::middleware('role:SUPERADMIN,ADMIN')->group(function () {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
