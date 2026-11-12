@@ -1,0 +1,1 @@
+import e from"./ContentPage-x5-UPTaF.js";import{t}from"./app-CnBm0c7J.js";var n=t();function r(){return(0,n.jsx)(e,{page:`about`})}export{r as default};

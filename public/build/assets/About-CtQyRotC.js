@@ -1,1 +1,0 @@
-import e from"./ContentPage-D6XfLCJy.js";import{t}from"./app--6_1kB3p.js";var n=t();function r(){return(0,n.jsx)(e,{page:`about`})}export{r as default};

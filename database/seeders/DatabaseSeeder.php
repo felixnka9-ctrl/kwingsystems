@@ -2,8 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,14 +15,19 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        \App\Models\User::firstOrCreate(
-            ['email' => 'admin@kwingsystems.com'],
-            ['id' => (string) \Illuminate\Support\Str::uuid(), 'name' => 'Kwing Administrator', 'password' => \Illuminate\Support\Facades\Hash::make('change-this-password'), 'role' => \App\Enums\UserRole::SUPERADMIN],
-        );
+        $email = (string) env('DEMO_ADMIN_EMAIL', 'admin@kwings.test');
+        $password = (string) env('DEMO_ADMIN_PASSWORD', 'KwingsLocalAdmin!2026');
+        $role = UserRole::tryFrom((string) env('DEMO_ADMIN_ROLE', UserRole::SUPERADMIN->value)) ?? UserRole::SUPERADMIN;
+        $admin = User::firstOrNew(['email' => $email]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $admin->id ??= (string) Str::uuid();
+        $admin->name = (string) env('DEMO_ADMIN_NAME', 'Local Admin');
+        $admin->role = $role;
+
+        if (! $admin->exists || ! Hash::check($password, (string) $admin->password)) {
+            $admin->password = $password;
+        }
+
+        $admin->save();
     }
 }

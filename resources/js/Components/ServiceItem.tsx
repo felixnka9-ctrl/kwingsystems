@@ -1,3 +1,56 @@
-import { ArrowUpRight } from 'lucide-react';
+import { Link } from '@inertiajs/react';
 import { Service } from '../types/models';
-export default function ServiceItem({service,index=0}:{service:Service;index?:number}){return <article className="grid gap-8 border-b border-pale-sand py-12 lg:grid-cols-[120px_1fr_1fr] lg:gap-12"><div className="font-display text-5xl text-sand/60">{String(index+1).padStart(2,'0')}</div><div><h2 className="font-display text-3xl font-semibold text-deep-navy">{service.title}</h2><p className="mt-4 font-body leading-relaxed text-charcoal">{service.description}</p><a href="#contact" className="mt-6 inline-flex items-center gap-2 font-body text-sm font-medium text-sand hover:underline">Explore service <ArrowUpRight className="h-4 w-4"/></a></div><div className="overflow-hidden rounded-xl"><img src={service.image} alt="" className="aspect-[4/3] h-full w-full object-cover"/><ul className="mt-4 grid gap-2 font-body text-sm text-muted-text">{(service.items||[]).map(item=><li key={item}>— {item}</li>)}</ul></div></article>}
+
+interface ServiceItemProps {
+    service: Service;
+    index: number;
+}
+
+export default function ServiceItem({ service, index }: ServiceItemProps) {
+    const isEven = index % 2 === 1;
+
+    return (
+        <div className="grid grid-cols-1 items-center gap-8 border-t border-pale-sand py-12 fade-up lg:grid-cols-12 lg:gap-4 lg:py-16">
+            <div className={`lg:col-span-6 ${isEven ? 'lg:order-2 lg:justify-self-end' : 'lg:justify-self-start'}`}>
+                <div className="mx-auto aspect-[4/3] w-full max-w-[500px] overflow-hidden rounded-md shadow-sm ring-1 ring-black/5 lg:mx-0">
+                    {service.image ? (
+                        <img
+                            src={service.image.startsWith('/') || service.image.startsWith('http') ? service.image : `/${service.image}`}
+                            alt={service.title}
+                            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04]"
+                            loading="lazy"
+                        />
+                    ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-pale-sand/20">
+                            <span className="font-display text-2xl text-sand/30">{service.title}</span>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div className={`flex flex-col justify-center px-0 lg:col-span-6 lg:px-8 ${isEven ? 'lg:order-1' : ''}`}>
+                <span className="font-display text-[40px] leading-none text-sand/40">{String(index + 1).padStart(2, '0')}</span>
+                <h2 className="mt-4 font-display text-[clamp(26px,2.6vw,38px)] leading-tight text-deep-navy">{service.title}</h2>
+                <p className="mt-5 max-w-[52ch] font-body text-base leading-relaxed text-charcoal">{service.description}</p>
+                <ul className="mt-6 space-y-2">
+                    {(service.items ?? []).map((item, itemIndex) => (
+                        <li key={`${service.id}-${itemIndex}`} className="flex items-center gap-3">
+                            <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-sand" />
+                            <span className="font-body text-sm text-muted-text">{item}</span>
+                        </li>
+                    ))}
+                </ul>
+                <Link
+                    className="group mt-8 inline-flex w-fit items-center gap-2 font-body text-sm font-medium text-sand hover:underline"
+                    href="/contact"
+                >
+                    Enquire About This Service
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-x-1">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                    </svg>
+                </Link>
+            </div>
+        </div>
+    );
+}
