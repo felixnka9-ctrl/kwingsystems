@@ -1,1 +1,60 @@
-import { Link } from '@inertiajs/react'; import PublicLayout from '../../Layouts/PublicLayout'; import InsightsRenderer from '../../Components/InsightsRenderer'; import { Post } from '../../types/models'; export default function Show({post}:{post:Post}){return <PublicLayout><article><header className="bg-deep-navy px-6 pb-16 pt-36 text-white lg:px-12"><div className="mx-auto max-w-4xl"><Link href="/insights" className="font-mono text-xs uppercase tracking-widest text-sand">← Insights</Link><h1 className="mt-8 font-display text-5xl leading-tight sm:text-7xl">{post.title}</h1><p className="mt-5 max-w-2xl font-body text-lg text-pale-sand">{post.excerpt}</p><div className="mt-8 border-t border-white/20 pt-4 font-mono text-xs uppercase tracking-widest text-pale-sand/70">{post.author?.name} · {post.reading_time||1} min read</div></div></header>{post.cover_image&&<div className="mx-auto max-w-6xl px-6 pt-12 lg:px-12"><img src={post.cover_image} alt="" className="max-h-[600px] w-full rounded-2xl object-cover"/></div>}<div className="mx-auto max-w-3xl px-6 py-14 lg:px-12"><InsightsRenderer content={post.content}/></div></article></PublicLayout>}
+import { Link } from '@inertiajs/react';
+import type { CSSProperties } from 'react';
+import PublicLayout from '../../Layouts/PublicLayout';
+import BackButton from '../../Components/BackButton';
+import InsightsHero from '../../Components/InsightsHero';
+import InsightsSpine from '../../Components/InsightsSpine';
+import InsightsAuthorCard from '../../Components/InsightsAuthorCard';
+import InsightsRelatedPosts from '../../Components/InsightsRelatedPosts';
+import InsightsRenderer from '../../Components/InsightsRenderer';
+import { extractHeadings } from '../../lib/insights';
+import { Post } from '../../types/models';
+
+export default function Show({ post, related = [] }: { post: Post; related?: Post[] }) {
+    const accentColor = post.accent_color || '#B23A48';
+    const headings = extractHeadings(post.content);
+    const author = post.author || { id: 0, name: 'Anonymous', avatar: undefined, bio: undefined };
+
+    return (
+        <PublicLayout>
+            <article
+                style={{ '--color-sand': accentColor } as CSSProperties}
+                className="min-h-screen bg-[#F7F5EF] pt-20 text-[#1E2A3C] selection:bg-[var(--color-sand)] selection:text-white"
+            >
+                <InsightsHero post={post} />
+
+                <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8">
+                    <BackButton href="/insights" label="Back to Insights" />
+                    <nav className="mb-12 mt-4 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-gray-400">
+                        <Link href="/" className="transition hover:text-gray-900">Home</Link>
+                        <span>›</span>
+                        <Link href="/insights" className="transition hover:text-gray-900">Insights</Link>
+                        <span>›</span>
+                        <span className="max-w-xs truncate font-semibold text-gray-800">{post.title}</span>
+                    </nav>
+
+                    <div className="grid grid-cols-1 gap-12 lg:grid-cols-[200px_1fr] lg:gap-16">
+                        <InsightsSpine headings={headings} accentColor={accentColor} />
+                        <div id="article-body" className="mx-auto w-full lg:mx-0">
+                            <InsightsRenderer content={post.content} accentColor={accentColor} />
+                        </div>
+                    </div>
+                </div>
+
+                <footer className="mx-auto max-w-4xl space-y-16 px-6 pb-24 sm:px-8">
+                    <InsightsAuthorCard author={author} />
+                    <InsightsRelatedPosts posts={related} />
+                    <div className="pt-4 text-center">
+                        <Link
+                            href="/insights"
+                            style={{ color: accentColor }}
+                            className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider transition hover:opacity-85"
+                        >
+                            ← Back to all guides &amp; articles
+                        </Link>
+                    </div>
+                </footer>
+            </article>
+        </PublicLayout>
+    );
+}

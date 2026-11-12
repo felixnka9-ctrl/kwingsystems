@@ -1,0 +1,1 @@
+import e from"./ContentPage-DXl0WIr8.js";import{t}from"./app-C66mtumt.js";var n=t();function r(){return(0,n.jsx)(e,{page:`design-build`})}export{r as default};

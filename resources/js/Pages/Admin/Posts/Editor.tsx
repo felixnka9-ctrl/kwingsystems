@@ -1,1 +1,10 @@
-import AdminLayout from '../../../Layouts/AdminLayout'; import InsightsEditor from '../../../Components/InsightsEditor'; export default function Editor({post}:{post?:any}){return <AdminLayout><div className="mb-8"><p className="font-mono text-xs uppercase tracking-widest text-[#D2B896]">Admin / Insights</p><h1 className="mt-2 font-display text-4xl text-[#121A2D]">{post?'Edit insight':'New insight'}</h1></div><InsightsEditor post={post}/></AdminLayout>}
+import AdminLayout from '../../../Layouts/AdminLayout';
+import InsightsCreateForm from '../../../Components/InsightsCreateForm';
+
+export default function Editor({ post }: { post?: any }) {
+    return (
+        <AdminLayout>
+            <InsightsCreateForm initialData={post} />
+        </AdminLayout>
+    );
+}

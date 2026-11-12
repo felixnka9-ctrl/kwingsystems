@@ -73,6 +73,13 @@ Route::middleware('auth')->group(function () {
         Route::resource('settings', AdminSettingController::class)->except(['show']);
         Route::resource('careers', AdminCareerController::class)->except(['show']);
         Route::resource('posts', AdminPostController::class)->except(['show']);
+        // Legacy editorial URLs kept alongside the Laravel posts resource.
+        Route::get('/insights', [AdminPostController::class, 'index'])->name('insights.index');
+        Route::get('/insights/new', [AdminPostController::class, 'create'])->name('insights.create');
+        Route::post('/insights', [AdminPostController::class, 'store'])->name('insights.store');
+        Route::get('/insights/edit/{post}', [AdminPostController::class, 'edit'])->name('insights.edit');
+        Route::put('/insights/{post}', [AdminPostController::class, 'update'])->name('insights.update');
+        Route::delete('/insights/{post}', [AdminPostController::class, 'destroy'])->name('insights.destroy');
         Route::get('/messages', [AdminEnquiryController::class, 'index'])->name('messages.index');
         Route::get('/messages/{enquiry}', [AdminEnquiryController::class, 'show'])->name('messages.show');
         Route::patch('/messages/{enquiry}', [AdminEnquiryController::class, 'update'])->name('messages.update');
