@@ -41,7 +41,7 @@ class HomeController extends Controller
                 fn () => Setting::query()
                     ->where('key', 'enableCareersPortal')
                     ->value('value') === 'true',
-                true,
+                false,
             ),
         ]);
     }

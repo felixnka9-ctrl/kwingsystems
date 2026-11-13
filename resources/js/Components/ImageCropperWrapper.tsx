@@ -28,6 +28,19 @@ export default function ImageCropperWrapper({
   const [isCropped, setIsCropped] = useState(false);
   const [isInitialImage, setIsInitialImage] = useState(!!initialImage);
 
+  const cropSource = (url: string) => {
+    try {
+      const parsed = new URL(url, window.location.origin);
+      if (parsed.origin !== window.location.origin) {
+        return `/admin/image-proxy?url=${encodeURIComponent(url)}`;
+      }
+    } catch {
+      return url;
+    }
+
+    return url;
+  };
+
   const handleFileSelection = (event: ChangeEvent<HTMLInputElement>) => {
     event.preventDefault();
     const file = event.target.files?.[0];
@@ -80,7 +93,8 @@ export default function ImageCropperWrapper({
     } else if (initialImage && isInitialImage) {
       // For initial image, try to convert to file first, otherwise use URL directly
       try {
-        const response = await fetch(initialImage);
+        const response = await fetch(cropSource(initialImage), { credentials: "same-origin" });
+        if (!response.ok) throw new Error("The existing image could not be loaded.");
         const blob = await response.blob();
         const file = new File([blob], "current-image.jpg", { type: blob.type || "image/jpeg" });
         setSelectedFile(file);
@@ -188,7 +202,7 @@ export default function ImageCropperWrapper({
             >
               <div className="flex items-center gap-2 p-3 bg-white rounded-lg border border-gray-200 group-hover:border-[#D2B896] transition-colors">
                 <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
-                  <img src={displayImage} alt="Current" className="w-full h-full object-cover" />
+                  <img src={displayImage} alt="Current" crossOrigin="anonymous" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[#1F2937]">

@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('team', AdminTeamController::class)->except(['show']);
         Route::resource('testimonials', AdminTestimonialController::class)->except(['show']);
         Route::resource('partners', AdminPartnerController::class)->except(['show']);
+        Route::put('/settings', [AdminSettingController::class, 'updateAll'])->name('settings.update-all');
         Route::resource('settings', AdminSettingController::class)->except(['show']);
         Route::resource('careers', AdminCareerController::class)->except(['show']);
         Route::resource('posts', AdminPostController::class)->except(['show']);
@@ -97,6 +98,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/diaspora-updates/{diasporaUpdate}', [AdminDiasporaUpdateController::class, 'destroy'])->name('diaspora-updates.destroy');
         Route::post('/upload', [UploadController::class, 'store'])->name('upload');
         Route::post('/diaspora-upload', [UploadController::class, 'diaspora'])->name('diaspora.upload');
+        Route::post('/partner-upload', [UploadController::class, 'partner'])->name('partner.upload');
+        Route::get('/image-proxy', [UploadController::class, 'proxy'])->name('image.proxy');
         Route::middleware('role:SUPERADMIN,ADMIN')->group(function () {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');

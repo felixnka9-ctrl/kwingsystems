@@ -117,7 +117,8 @@ export default function DesignBuildPage() {
     <PublicLayout>
       <main className="font-body bg-warm-white text-deep-navy antialiased min-h-screen">
       {/* ============================= HERO SECTION ============================= */}
-      <section className="relative overflow-hidden bg-deep-navy pt-6 pb-8 text-warm-white sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28">
+      <section className="relative overflow-hidden border-b border-sand/20 bg-deep-navy pt-8 pb-10 text-warm-white sm:pt-14 sm:pb-16 lg:py-20">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(210,184,150,0.16),transparent_38%),linear-gradient(110deg,rgba(18,26,45,1),rgba(18,26,45,0.92))]" />
         <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
           <BackButton href="/" label="Back to Home" variant="white" />
 
@@ -126,7 +127,7 @@ export default function DesignBuildPage() {
               Turnkey Architectural & Construction Solution
             </div>
 
-            <h1 className="font-display text-xl sm:text-[clamp(40px,5.5vw,76px)] font-semibold leading-tight sm:leading-[1.08] text-warm-white">
+            <h1 className="font-display text-xl sm:text-[clamp(36px,4.5vw,64px)] font-semibold leading-tight sm:leading-[1.08] text-warm-white">
               Design & Build Architecture —
               <span className="block text-sand">From Initial Sketch to Key Handover.</span>
             </h1>

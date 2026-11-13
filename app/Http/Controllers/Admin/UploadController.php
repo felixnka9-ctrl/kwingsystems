@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\FileUploadService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class UploadController extends Controller
 {
@@ -14,14 +16,20 @@ class UploadController extends Controller
             'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp|max:5120',
         ]);
 
-        return response()->json(
-            $uploads->store(
-                $request->file('file'),
-                'insights',
-                ['jpg', 'jpeg', 'png', 'gif', 'webp'],
-                5120,
-            ),
-        );
+        try {
+            return response()->json(
+                $uploads->store(
+                    $request->file('file'),
+                    'insights',
+                    ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+                    5120,
+                ),
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Insight media upload failed.', ['exception' => $exception]);
+
+            return response()->json(['message' => 'The image could not be uploaded. Please try again.'], 500);
+        }
     }
 
     public function diaspora(Request $request, FileUploadService $uploads)
@@ -30,13 +38,70 @@ class UploadController extends Controller
             'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,mov,webm,pdf,doc,docx|max:25600',
         ]);
 
-        return response()->json(
-            $uploads->store(
-                $request->file('file'),
-                'diaspora',
-                ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov', 'webm', 'pdf', 'doc', 'docx'],
-                25600,
-            ),
-        );
+        try {
+            return response()->json(
+                $uploads->store(
+                    $request->file('file'),
+                    'diaspora',
+                    ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov', 'webm', 'pdf', 'doc', 'docx'],
+                    25600,
+                ),
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Diaspora media upload failed.', ['exception' => $exception]);
+
+            return response()->json(['message' => 'The project media could not be uploaded. Please try again.'], 500);
+        }
+    }
+
+    public function partner(Request $request, FileUploadService $uploads)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp|max:5120',
+        ]);
+
+        try {
+            return response()->json(
+                $uploads->store(
+                    $request->file('file'),
+                    'partners',
+                    ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+                    5120,
+                ),
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Partner logo upload failed.', ['exception' => $exception]);
+
+            return response()->json(['message' => 'The partner logo could not be uploaded. Please try again.'], 500);
+        }
+    }
+
+    public function proxy(Request $request)
+    {
+        $url = (string) $request->validate([
+            'url' => ['required', 'url', 'max:2000'],
+        ])['url'];
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $publicHost = strtolower((string) parse_url((string) config('filesystems.disks.r2.url'), PHP_URL_HOST));
+
+        if ($host === '' || ($host !== $publicHost && ! str_ends_with($host, '.r2.dev'))) {
+            abort(403, 'This image host is not allowed.');
+        }
+
+        $response = Http::timeout(20)->get($url);
+        if (! $response->successful()) {
+            abort(404, 'The image could not be loaded.');
+        }
+
+        $contentType = strtolower((string) ($response->header('Content-Type') ?: ''));
+        if (! str_starts_with($contentType, 'image/')) {
+            abort(415, 'The remote resource is not an image.');
+        }
+
+        return response($response->body(), 200, [
+            'Content-Type' => $contentType,
+            'Cache-Control' => 'private, max-age=300',
+        ]);
     }
 }

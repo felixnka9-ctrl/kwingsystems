@@ -2,13 +2,14 @@
 namespace App\Services;
 use App\Models\Enquiry;
 use App\Models\JobApplication;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 class NotificationService
 {
     public function enquiryReceived(Enquiry $enquiry): void
     {
-        $to = config('mail.from.address');
+        $to = $this->notificationRecipient();
         if (! $to) return;
         $this->send($to, 'New Kwing Systems enquiry', "New enquiry from {$enquiry->name} ({$enquiry->email})\n\n{$enquiry->brief}");
     }
@@ -18,7 +19,7 @@ class NotificationService
     }
     public function applicationReceived(JobApplication $application): void
     {
-        $to = config('mail.from.address');
+        $to = $this->notificationRecipient();
         if (! $to) return;
         $this->send($to, 'New career application', "New career application from {$application->name} for {$application->jobPost?->title}");
     }
@@ -33,5 +34,10 @@ class NotificationService
             } catch (\Throwable) { }
         }
         Mail::raw($body, fn ($m) => $m->to($to)->from($from)->subject($subject));
+    }
+
+    private function notificationRecipient(): string
+    {
+        return (string) (Setting::query()->where('key', 'notificationEmail')->value('value') ?: config('mail.from.address', ''));
     }
 }

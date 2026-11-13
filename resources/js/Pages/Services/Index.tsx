@@ -10,10 +10,10 @@ export default function Services({ services = [] }: { services?: Service[] }) {
         <PublicLayout>
             <ServiceHeader>
                 <BackButton href="/" label="Back to Home" variant="white" />
-                <span className="mt-3 mb-1 block font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-sand sm:mt-6 sm:mb-3 sm:text-xs">
+                <span className="mt-3 mb-1 block font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-sand sm:mt-4 sm:mb-2 sm:text-xs">
                     What We Do
                 </span>
-                <h1 className="font-display text-2xl font-semibold leading-tight text-warm-white sm:text-[clamp(42px,5vw,72px)]">
+                <h1 className="font-display text-2xl font-semibold leading-tight text-warm-white sm:text-[clamp(38px,4.5vw,62px)]">
                     Services
                 </h1>
                 <p className="mt-2 max-w-2xl font-body text-sm leading-snug text-pale-sand sm:mt-5 sm:text-lg sm:leading-relaxed">

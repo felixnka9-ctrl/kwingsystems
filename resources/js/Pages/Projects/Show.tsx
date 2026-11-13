@@ -12,13 +12,14 @@ export default function Show({ project }: { project: Project }) {
     return (
         <PublicLayout>
             <main className="min-h-screen bg-warm-white text-deep-navy antialiased">
-                <section className="relative overflow-hidden bg-deep-navy px-4 pb-6 pt-20 text-warm-white sm:px-6 sm:pb-24 sm:pt-32 lg:px-12">
+                <section className="relative overflow-hidden border-b border-sand/20 bg-deep-navy px-4 py-8 text-warm-white sm:px-6 sm:py-14 lg:px-12 lg:py-16">
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(210,184,150,0.16),transparent_38%),linear-gradient(110deg,rgba(18,26,45,1),rgba(18,26,45,0.92))]" />
                     <div className="relative z-10 mx-auto max-w-[1440px]">
-                        <div className="mb-3 sm:mb-8">
+                        <div className="mb-3 sm:mb-6">
                             <BackButton href="/projects" label="Back to Projects" variant="white" />
                         </div>
 
-                        <div className="flex flex-col gap-3 sm:gap-10 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="flex flex-col gap-3 sm:gap-8 lg:flex-row lg:items-end lg:justify-between">
                             <div className="max-w-3xl flex-1">
                                 <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sand/30 bg-sand/10 px-2.5 py-0.5 sm:mb-6 sm:px-3.5 sm:py-1.5">
                                     <span className="font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-sand sm:text-xs">
@@ -26,7 +27,7 @@ export default function Show({ project }: { project: Project }) {
                                     </span>
                                 </div>
 
-                                <h1 className="mb-2 font-display text-xl font-semibold leading-tight text-warm-white sm:mb-6 sm:text-[clamp(40px,5.5vw,76px)] sm:leading-[1.08]">
+                                <h1 className="mb-2 font-display text-xl font-semibold leading-tight text-warm-white sm:mb-5 sm:text-[clamp(36px,4.5vw,64px)] sm:leading-[1.08]">
                                     {project.title}
                                 </h1>
 
