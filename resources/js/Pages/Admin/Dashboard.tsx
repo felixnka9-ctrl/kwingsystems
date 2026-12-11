@@ -1,10 +1,10 @@
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, BriefcaseBusiness, FolderKanban, Globe2, Users } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, FolderKanban, UserRound, Users } from 'lucide-react';
 import AdminLayout from '../../Layouts/AdminLayout';
 
 type TrafficPoint = { label: string; visits: number };
 type DashboardProps = {
-  stats: { leads: number; inquiries_sent: number; diaspora_clients: number; projects: number };
+  stats: { leads: number; open_leads: number; inquiries_sent: number; projects: number };
   traffic: TrafficPoint[];
 };
 
@@ -40,9 +40,9 @@ function TrafficChart({ data }: { data: TrafficPoint[] }) {
 
 export default function Dashboard({ stats, traffic }: DashboardProps) {
   const cards = [
-    { label: 'Leads', value: stats.leads, icon: Users, href: '/admin/messages', note: 'Project enquiries received' },
-    { label: 'Inquiries sent', value: stats.inquiries_sent, icon: BriefcaseBusiness, href: '/admin/messages', note: 'Replies sent to leads' },
-    { label: 'Diaspora clients', value: stats.diaspora_clients, icon: Globe2, href: '/admin/diaspora-projects', note: 'Unique client accounts' },
+    { label: 'Leads', value: stats.leads, icon: Users, href: '/admin/leads', note: 'Contacts from website enquiries' },
+    { label: 'Inquiries sent', value: stats.inquiries_sent, icon: BriefcaseBusiness, href: '/admin/messages', note: 'Submitted by website visitors' },
+    { label: 'Open leads', value: stats.open_leads, icon: UserRound, href: '/admin/leads', note: 'Leads still in progress' },
     { label: 'Projects', value: stats.projects, icon: FolderKanban, href: '/admin/projects', note: 'Projects in your portfolio' },
   ];
 

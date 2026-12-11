@@ -4,5 +4,5 @@ use App\Http\Requests\ContactRequest; use App\Services\ContactSubmissionService;
 class ContactController extends Controller
 {
     public function create() { return Inertia::render('Contact'); }
-    public function store(ContactRequest $request, ContactSubmissionService $service) { $service->submit($request->validated()); return back()->with('success','Thank you. Your enquiry has been received.'); }
+    public function store(ContactRequest $request, ContactSubmissionService $service) { $data = $request->validated(); $data['name'] = trim((string) ($data['name'] ?? '')) ?: 'Website enquiry'; $data['email'] = filled($data['email'] ?? null) ? trim($data['email']) : null; $service->submit($data); return back()->with('success','Thank you. Your enquiry has been received.'); }
 }

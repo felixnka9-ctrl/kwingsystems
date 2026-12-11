@@ -784,10 +784,9 @@ export default function DiasporaClient({ residentialProjects }: { residentialPro
               <form onSubmit={handleSubmit} className="grid gap-6 sm:grid-cols-2">
                 <div>
                   <label className="font-body block text-xs font-semibold uppercase tracking-wider text-deep-navy mb-2">
-                    Full Name *
+                    Full Name
                   </label>
                   <input
-                    required
                     name="fullName"
                     type="text"
                     className="w-full rounded-xl border border-pale-sand bg-warm-white px-4 py-3 text-base text-deep-navy outline-none focus:border-sand transition-colors"
@@ -797,10 +796,9 @@ export default function DiasporaClient({ residentialProjects }: { residentialPro
 
                 <div>
                   <label className="font-body block text-xs font-semibold uppercase tracking-wider text-deep-navy mb-2">
-                    Email Address *
+                    Email Address
                   </label>
                   <input
-                    required
                     name="email"
                     type="email"
                     className="w-full rounded-xl border border-pale-sand bg-warm-white px-4 py-3 text-base text-deep-navy outline-none focus:border-sand transition-colors"
@@ -819,6 +817,8 @@ export default function DiasporaClient({ residentialProjects }: { residentialPro
                     placeholder="+44 7123 456789"
                   />
                 </div>
+
+                <p className="sm:col-span-2 -mt-3 text-xs text-muted-text">Provide an email address or phone number so we can get back to you.</p>
 
                 <div>
                   <label className="font-body block text-xs font-semibold uppercase tracking-wider text-deep-navy mb-2">

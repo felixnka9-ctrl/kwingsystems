@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDiasporaProjectController;
 use App\Http\Controllers\Admin\AdminDiasporaUpdateController;
 use App\Http\Controllers\Admin\AdminEnquiryController;
+use App\Http\Controllers\Admin\AdminLeadController;
 use App\Http\Controllers\Admin\AdminJobApplicationController;
 use App\Http\Controllers\Admin\AdminPartnerController;
 use App\Http\Controllers\Admin\AdminPostController;
@@ -92,6 +93,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/messages/{enquiry}', [AdminEnquiryController::class, 'update'])->name('messages.update');
         Route::post('/messages/{enquiry}/reply', [AdminEnquiryController::class, 'reply'])->name('messages.reply');
         Route::delete('/messages/{enquiry}', [AdminEnquiryController::class, 'destroy'])->name('messages.destroy');
+        Route::get('/leads', [AdminLeadController::class, 'index'])->name('leads.index');
+        Route::get('/leads/{lead}', [AdminLeadController::class, 'show'])->name('leads.show');
+        Route::patch('/leads/{lead}', [AdminLeadController::class, 'update'])->name('leads.update');
         Route::get('/careers-applications', [AdminJobApplicationController::class, 'index'])->name('careers.applications.index');
         Route::get('/careers-applications/{application}', [AdminJobApplicationController::class, 'show'])->name('careers.applications.show');
         Route::patch('/careers-applications/{application}', [AdminJobApplicationController::class, 'update'])->name('careers.applications.update');

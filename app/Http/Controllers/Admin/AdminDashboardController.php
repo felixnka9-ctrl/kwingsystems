@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DiasporaProject;
 use App\Models\Enquiry;
+use App\Models\Lead;
 use App\Models\PageVisit;
 use App\Models\Project;
-use App\Models\Reply;
 use App\Support\DbSafe;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -38,9 +37,9 @@ class AdminDashboardController extends Controller
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
-                'leads' => DbSafe::call(fn () => Enquiry::count(), 0),
-                'inquiries_sent' => DbSafe::call(fn () => Reply::count(), 0),
-                'diaspora_clients' => DbSafe::call(fn () => DiasporaProject::query()->distinct('client_email')->count('client_email'), 0),
+                'leads' => DbSafe::call(fn () => Lead::count(), 0),
+                'open_leads' => DbSafe::call(fn () => Lead::whereNotIn('status', ['WON', 'LOST'])->count(), 0),
+                'inquiries_sent' => DbSafe::call(fn () => Enquiry::count(), 0),
                 'projects' => DbSafe::call(fn () => Project::count(), 0),
             ],
             'traffic' => $trafficByDay,

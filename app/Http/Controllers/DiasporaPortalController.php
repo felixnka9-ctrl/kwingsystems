@@ -92,8 +92,8 @@ class DiasporaPortalController extends Controller
         $email = trim((string) $request->input('email'));
 
         $request->validate([
-            'email' => 'required|email|max:190',
-            'phone' => 'nullable|string|max:40',
+            'email' => 'nullable|required_without:phone|email|max:190',
+            'phone' => 'nullable|required_without:email|string|max:40',
             'country' => 'nullable|string|max:120',
             'landStatus' => 'nullable|string|max:120',
             'budgetRange' => 'nullable|string|max:120',
@@ -103,16 +103,9 @@ class DiasporaPortalController extends Controller
             'message' => 'required|string|max:10000',
         ]);
 
-        if ($name === '') {
-            return response()->json([
-                'success' => false,
-                'error' => 'Full name and email are required.',
-            ], 422);
-        }
-
         $enquiry = $submission->submit([
-            'name' => $name,
-            'email' => $email,
+            'name' => $name ?: 'Diaspora enquiry',
+            'email' => $email ?: null,
             'phone' => $request->input('phone'),
             'project_type' => 'diaspora-residential',
             'location' => $request->filled('country') ? 'Based in '.$request->input('country') : 'Diaspora',
@@ -123,7 +116,7 @@ class DiasporaPortalController extends Controller
             'project_stage' => $request->input('projectStage'),
             'preferred_contact' => $request->input('preferredContact'),
             'best_time' => $request->input('bestTime'),
-        ]);
+        ], 'diaspora');
 
         return response()->json(['success' => true, 'id' => $enquiry->id]);
     }

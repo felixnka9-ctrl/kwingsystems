@@ -10,4 +10,5 @@ class Reply extends Model
     protected $fillable = ['message','sent_to','sent_from','attachment_url','attachment_name','enquiry_id','created_at'];
     protected function casts(): array { return ['created_at'=>'datetime']; }
     public function enquiry() { return $this->belongsTo(Enquiry::class); }
+    public function leadResponse() { return $this->hasOne(LeadResponse::class); }
 }

@@ -15,7 +15,10 @@ class NotificationService
     }
     public function enquiryReply(Enquiry $enquiry, string $message, string $from): void
     {
-        $this->send($enquiry->custom_email ?: $enquiry->email, 'Reply from Kwing Systems', $message, $from);
+        $recipient = $enquiry->custom_email ?: $enquiry->email;
+        if (filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            $this->send($recipient, 'Reply from Kwing Systems', $message, $from);
+        }
     }
     public function applicationReceived(JobApplication $application): void
     {
