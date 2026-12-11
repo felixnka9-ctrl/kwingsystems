@@ -3,7 +3,6 @@ namespace App\Services;
 use App\Models\Enquiry;
 use App\Models\JobApplication;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 class NotificationService
 {
@@ -29,14 +28,7 @@ class NotificationService
     private function send(string $to, string $subject, string $body, ?string $from = null): void
     {
         $from ??= config('mail.from.address');
-        $key = env('RESEND_API_KEY');
-        if ($key) {
-            try {
-                $response = Http::withToken($key)->post('https://api.resend.com/emails', ['from'=>$from, 'to'=>[$to], 'subject'=>$subject, 'text'=>$body]);
-                if ($response->successful()) return;
-            } catch (\Throwable) { }
-        }
-        Mail::raw($body, fn ($m) => $m->to($to)->from($from)->subject($subject));
+        Mail::raw($body, fn ($message) => $message->to($to)->from($from)->subject($subject));
     }
 
     private function notificationRecipient(): string
