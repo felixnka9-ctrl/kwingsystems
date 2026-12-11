@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 
 class PostPublishingService
 {
-    public function save(array $data, ?Post $post = null): Post
+    public function save(array $data, ?Post $post = null, ?FileUploadService $uploads = null): Post
     {
+        $uploads ??= app(FileUploadService::class);
         $content = is_array($data['content'] ?? null)
             ? $data['content']
             : ['type' => 'doc', 'content' => []];
@@ -22,12 +23,33 @@ class PostPublishingService
 
         $author = Author::firstOrCreate(
             ['name' => $authorName],
-            ['avatar' => $authorAvatar, 'bio' => $authorBio],
+            ['bio' => $authorBio],
+        );
+
+        $existingAvatarData = is_resource($author->avatar_data)
+            ? stream_get_contents($author->avatar_data)
+            : $author->avatar_data;
+        $avatarMedia = $uploads->resolveModelMediaInput(
+            null,
+            (string) ($authorAvatar ?? ''),
+            'insights',
+            ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+            25600,
+            '/media/model/author/',
+            $author->getRawOriginal('avatar'),
+            $existingAvatarData,
+            $author->avatar_mime,
         );
 
         $authorUpdates = [];
-        if ($authorAvatar !== null && $author->avatar !== $authorAvatar) {
-            $authorUpdates['avatar'] = $authorAvatar;
+        if (
+            $avatarMedia['url'] !== $author->getRawOriginal('avatar')
+            || $avatarMedia['data'] !== $existingAvatarData
+            || $avatarMedia['mime'] !== $author->avatar_mime
+        ) {
+            $authorUpdates['avatar'] = $avatarMedia['url'];
+            $authorUpdates['avatar_data'] = $avatarMedia['data'];
+            $authorUpdates['avatar_mime'] = $avatarMedia['mime'];
         }
         if ($authorBio !== null && $author->bio !== $authorBio) {
             $authorUpdates['bio'] = $authorBio;
@@ -41,6 +63,25 @@ class PostPublishingService
             ? ($post->published_at ?? now())
             : null;
 
+        $coverProvided = array_key_exists('cover_image', $data) || array_key_exists('coverImage', $data);
+        $submittedCover = (string) ($data['cover_image'] ?? $data['coverImage'] ?? '');
+        $existingCoverData = $post->exists
+            ? (is_resource($post->cover_image_data) ? stream_get_contents($post->cover_image_data) : $post->cover_image_data)
+            : null;
+        $coverMedia = $coverProvided && trim($submittedCover) === ''
+            ? ['url' => null, 'data' => null, 'mime' => null]
+            : $uploads->resolveModelMediaInput(
+                null,
+                $submittedCover,
+                'insights',
+                ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+                25600,
+                '/media/model/post/',
+                $post->exists ? $post->getRawOriginal('cover_image') : null,
+                $existingCoverData,
+                $post->exists ? $post->cover_image_mime : null,
+            );
+
         $post->fill([
             'title' => trim((string) ($data['title'] ?? '')),
             'slug' => $this->uniqueSlug(
@@ -51,7 +92,9 @@ class PostPublishingService
             'excerpt' => $data['excerpt'] ?? null,
             'status' => $status->value,
             'content' => $content,
-            'cover_image' => $data['cover_image'] ?? $data['coverImage'] ?? null,
+            'cover_image' => $coverMedia['url'],
+            'cover_image_data' => $coverMedia['data'],
+            'cover_image_mime' => $coverMedia['mime'],
             'accent_color' => $data['accent_color'] ?? $data['accentColor'] ?? '#B23A48',
             'reading_time' => $this->estimateReadingTime($content),
             'published_at' => $publishedAt,

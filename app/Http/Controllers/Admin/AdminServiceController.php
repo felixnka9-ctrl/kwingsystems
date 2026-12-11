@@ -91,17 +91,18 @@ class AdminServiceController extends Controller
             'sortOrder' => ['nullable', 'integer'],
         ]);
 
-        $image = trim((string) ($validated['image'] ?? ''));
-        if ($request->hasFile('imageFile')) {
-            $image = $uploads->store(
-                $request->file('imageFile'),
-                'services',
-                self::IMAGE_EXTENSIONS,
-                25600,
-            )['url'];
-        } elseif ($image === '') {
-            $image = $existing?->image ?: 'assets/images/service-architecture.jpg';
-        }
+        $media = $uploads->resolveModelMediaInput(
+            $request->file('imageFile'),
+            (string) ($validated['image'] ?? ''),
+            'services',
+            self::IMAGE_EXTENSIONS,
+            25600,
+            '/media/model/service/',
+            $existing?->getRawOriginal('image'),
+            $existing ? (is_resource($existing->image_data) ? stream_get_contents($existing->image_data) : $existing->image_data) : null,
+            $existing?->image_mime,
+            'assets/images/service-architecture.jpg',
+        );
 
         $items = $validated['items'];
         if (is_string($items)) {
@@ -111,7 +112,9 @@ class AdminServiceController extends Controller
         return [
             'title' => trim($validated['title']),
             'description' => $validated['description'],
-            'image' => $image,
+            'image' => $media['url'],
+            'image_data' => $media['data'],
+            'image_mime' => $media['mime'],
             'items' => collect(is_array($items) ? $items : [])
                 ->map(fn (mixed $item) => trim((string) $item))
                 ->filter()

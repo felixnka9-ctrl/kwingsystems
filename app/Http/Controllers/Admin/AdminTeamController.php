@@ -90,22 +90,24 @@ class AdminTeamController extends Controller
             'sortOrder' => ['nullable', 'integer'],
         ]);
 
-        $image = trim((string) ($validated['image'] ?? ''));
-        if ($request->hasFile('imageFile')) {
-            $image = $uploads->store(
-                $request->file('imageFile'),
-                'team',
-                self::IMAGE_EXTENSIONS,
-                25600,
-            )['url'];
-        } elseif ($image === '') {
-            $image = $existing?->image;
-        }
+        $media = $uploads->resolveModelMediaInput(
+            $request->file('imageFile'),
+            (string) ($validated['image'] ?? ''),
+            'team',
+            self::IMAGE_EXTENSIONS,
+            25600,
+            '/media/model/team/',
+            $existing?->getRawOriginal('image'),
+            $existing ? (is_resource($existing->image_data) ? stream_get_contents($existing->image_data) : $existing->image_data) : null,
+            $existing?->image_mime,
+        );
 
         return [
             'name' => trim($validated['name']),
             'role' => trim($validated['role']),
-            'image' => $image ?: null,
+            'image' => $media['url'],
+            'image_data' => $media['data'],
+            'image_mime' => $media['mime'],
             'sort_order' => (int) ($validated['sortOrder'] ?? $existing?->sort_order ?? 0),
         ];
     }

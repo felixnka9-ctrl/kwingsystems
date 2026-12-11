@@ -87,21 +87,23 @@ class AdminPartnerController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        $logoUrl = trim((string) ($validated['logo_url'] ?? ''));
-        if ($request->hasFile('logoFile')) {
-            $logoUrl = $uploads->store(
-                $request->file('logoFile'),
-                'partners',
-                ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
-                5120,
-            )['url'];
-        } elseif ($logoUrl === '') {
-            $logoUrl = $existing?->logo_url;
-        }
+        $media = $uploads->resolveModelMediaInput(
+            $request->file('logoFile'),
+            (string) ($validated['logo_url'] ?? ''),
+            'partners',
+            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
+            5120,
+            '/media/model/partner/',
+            $existing?->getRawOriginal('logo_url'),
+            $existing ? (is_resource($existing->logo_data) ? stream_get_contents($existing->logo_data) : $existing->logo_data) : null,
+            $existing?->logo_mime,
+        );
 
         return [
             'name' => trim($validated['name']),
-            'logo_url' => $logoUrl ?: null,
+            'logo_url' => $media['url'],
+            'logo_data' => $media['data'],
+            'logo_mime' => $media['mime'],
             'sort_order' => (int) ($validated['sort_order'] ?? $existing?->sort_order ?? 0),
         ];
     }

@@ -105,17 +105,18 @@ class AdminProjectController extends Controller
             'team' => ['nullable'],
         ]);
 
-        $image = trim((string) ($validated['image'] ?? ''));
-        if ($request->hasFile('imageFile')) {
-            $image = $uploads->store(
-                $request->file('imageFile'),
-                'projects',
-                self::IMAGE_EXTENSIONS,
-                25600,
-            )['url'];
-        } elseif ($image === '') {
-            $image = $existing?->image ?: '/assets/images/project-1.jpg';
-        }
+        $media = $uploads->resolveModelMediaInput(
+            $request->file('imageFile'),
+            (string) ($validated['image'] ?? ''),
+            'projects',
+            self::IMAGE_EXTENSIONS,
+            25600,
+            '/media/model/project/',
+            $existing?->getRawOriginal('image'),
+            $existing ? (is_resource($existing->image_data) ? stream_get_contents($existing->image_data) : $existing->image_data) : null,
+            $existing?->image_mime,
+            '/assets/images/project-1.jpg',
+        );
 
         $galleryImages = $this->decodeStringList(
             $validated['galleryImages'] ?? null,
@@ -136,7 +137,9 @@ class AdminProjectController extends Controller
             'title' => trim($validated['title']),
             'category' => trim($validated['category']),
             'location' => trim($validated['location']),
-            'image' => $image,
+            'image' => $media['url'],
+            'image_data' => $media['data'],
+            'image_mime' => $media['mime'],
             'gallery_images' => $galleryImages,
             'show_on_homepage' => filter_var($validated['showOnHomepage'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'sort_order' => (int) ($validated['sortOrder'] ?? $existing?->sort_order ?? 0),

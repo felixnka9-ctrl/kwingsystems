@@ -20,6 +20,7 @@ use App\Http\Controllers\CareerController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DiasporaPortalController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageTrackerController;
 use App\Http\Controllers\PostController;
@@ -29,6 +30,9 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SystemMigrationController;
 use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/media/db/{id}', [MediaController::class, 'database'])->name('media.database');
+Route::get('/media/model/{type}/{id}', [MediaController::class, 'model'])->name('media.model');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
