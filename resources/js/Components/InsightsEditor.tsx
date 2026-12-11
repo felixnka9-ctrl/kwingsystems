@@ -1,6 +1,9 @@
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, NodeViewWrapper, NodeViewContent, ReactNodeViewRenderer, type Editor, type ReactNodeViewProps } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Heading from "@tiptap/extension-heading";
+import BulletList from "@tiptap/extension-bullet-list";
+import OrderedList from "@tiptap/extension-ordered-list";
+import Blockquote from "@tiptap/extension-blockquote";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
@@ -9,9 +12,160 @@ import LinkExtension from "@tiptap/extension-link";
 import { common, createLowlight } from "lowlight";
 import { Figure } from "../lib/tiptap/figure";
 import { Callout } from "../lib/tiptap/callout";
-import { useEffect, useState, useRef } from "react";
+import EditorBlockCard, { EditorBlockProvider, defaultExitAfterNode, getHeadingLabel, useEditorBlockContext } from "./EditorBlockCard";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const lowlight = createLowlight(common);
+
+function isNestedInsideContainerBlock(editor: Editor, getPos: () => number | undefined): boolean {
+  const pos = getPos();
+  if (typeof pos !== "number") return false;
+  const $pos = editor.state.doc.resolve(pos);
+  return $pos.depth > 0 && ["listItem", "blockquote", "callout"].includes($pos.parent.type.name);
+}
+
+function HeadingBlockNodeView({ node, selected, selectionInside, editor, getPos, deleteNode }: ReactNodeViewProps) {
+  const { isEditorFocused, exitAfterNode } = useEditorBlockContext();
+  const level = Number(node.attrs?.level || 2) === 3 ? 3 : 2;
+  const isActive = Boolean(isEditorFocused && (selected || selectionInside));
+
+  if (isNestedInsideContainerBlock(editor, getPos)) {
+    return (
+      <NodeViewWrapper>
+        {level === 2 ? <NodeViewContent<'h2'> as="h2" /> : <NodeViewContent<'h3'> as="h3" />}
+      </NodeViewWrapper>
+    );
+  }
+
+  return (
+    <EditorBlockCard
+      label={getHeadingLabel(level)}
+      helperText="Section heading • Click outside or Continue below for normal text"
+      isActive={isActive}
+      contentAs={level === 2 ? "h2" : "h3"}
+      contentClassName="!m-0"
+      onExitBlock={() => exitAfterNode(editor, getPos, node.nodeSize)}
+      onDeleteBlock={deleteNode}
+    />
+  );
+}
+
+function BulletListBlockNodeView({ node, selected, selectionInside, editor, getPos, deleteNode }: ReactNodeViewProps) {
+  const { isEditorFocused, exitAfterNode } = useEditorBlockContext();
+  const isActive = Boolean(isEditorFocused && (selected || selectionInside));
+
+  if (isNestedInsideContainerBlock(editor, getPos)) {
+    return (
+      <NodeViewWrapper>
+        <NodeViewContent as="div" />
+      </NodeViewWrapper>
+    );
+  }
+
+  return (
+    <EditorBlockCard
+      label="Bullet List"
+      helperText="Press Enter for next item • Press Enter twice or click outside to exit"
+      isActive={isActive}
+      contentAs="div"
+      onExitBlock={() => exitAfterNode(editor, getPos, node.nodeSize)}
+      onDeleteBlock={deleteNode}
+    />
+  );
+}
+
+function OrderedListBlockNodeView({ node, selected, selectionInside, editor, getPos, deleteNode }: ReactNodeViewProps) {
+  const { isEditorFocused, exitAfterNode } = useEditorBlockContext();
+  const isActive = Boolean(isEditorFocused && (selected || selectionInside));
+
+  if (isNestedInsideContainerBlock(editor, getPos)) {
+    return (
+      <NodeViewWrapper>
+        <NodeViewContent as="div" />
+      </NodeViewWrapper>
+    );
+  }
+
+  return (
+    <EditorBlockCard
+      label="Numbered List"
+      helperText="Press Enter for next item • Press Enter twice or click outside to exit"
+      isActive={isActive}
+      contentAs="div"
+      onExitBlock={() => exitAfterNode(editor, getPos, node.nodeSize)}
+      onDeleteBlock={deleteNode}
+    />
+  );
+}
+
+function BlockquoteBlockNodeView({ node, selected, selectionInside, editor, getPos, deleteNode }: ReactNodeViewProps) {
+  const { isEditorFocused, exitAfterNode } = useEditorBlockContext();
+  const isActive = Boolean(isEditorFocused && (selected || selectionInside));
+
+  return (
+    <EditorBlockCard
+      label="Quote"
+      helperText="Editorial quote • Click outside or Continue below for normal text"
+      isActive={isActive}
+      contentAs="div"
+      onExitBlock={() => exitAfterNode(editor, getPos, node.nodeSize)}
+      onDeleteBlock={deleteNode}
+    />
+  );
+}
+
+function CalloutBlockNodeView({ node, selected, selectionInside, editor, getPos, deleteNode }: ReactNodeViewProps) {
+  const { isEditorFocused, exitAfterNode } = useEditorBlockContext();
+  const isActive = Boolean(isEditorFocused && (selected || selectionInside));
+
+  return (
+    <EditorBlockCard
+      label="Callout"
+      helperText="Highlighted notice box • Click outside or Continue below for normal text"
+      isActive={isActive}
+      contentAs="div"
+      contentDataType="callout"
+      onExitBlock={() => exitAfterNode(editor, getPos, node.nodeSize)}
+      onDeleteBlock={deleteNode}
+    />
+  );
+}
+
+const CardHeading = Heading.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(HeadingBlockNodeView);
+  },
+});
+
+const CardBulletList = BulletList.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(BulletListBlockNodeView, {
+      contentDOMElementTag: "ul",
+    });
+  },
+});
+
+const CardOrderedList = OrderedList.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(OrderedListBlockNodeView, {
+      contentDOMElementTag: "ol",
+    });
+  },
+});
+
+const CardBlockquote = Blockquote.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(BlockquoteBlockNodeView, {
+      contentDOMElementTag: "blockquote",
+    });
+  },
+});
+
+const CardCallout = Callout.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(CalloutBlockNodeView);
+  },
+});
 
 type InsightsEditorProps = {
   value?: unknown;
@@ -32,8 +186,12 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkDisplayName, setLinkDisplayName] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
+  const [isEditorFocused, setIsEditorFocused] = useState(false);
 
-  const uploadImage = async (file: File): Promise<string> => {
+  const editorWrapperRef = useRef<HTMLDivElement>(null);
+  const editorCanvasRef = useRef<HTMLDivElement>(null);
+
+  const uploadImage = useCallback(async (file: File): Promise<string> => {
     const formData = new FormData();
     formData.append("file", file);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
@@ -47,7 +205,7 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
       throw new Error(data.error || data.message || "Image upload failed. Please try again.");
     }
     return data.url;
-  };
+  }, [uploadEndpoint]);
 
   const editor = useEditor({
     extensions: [
@@ -55,14 +213,20 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
         codeBlock: false,
         heading: false,
         link: false,
+        bulletList: false,
+        orderedList: false,
+        blockquote: false,
       }),
-      Heading.configure({
+      CardHeading.configure({
         levels: [2, 3],
       }),
+      CardBulletList,
+      CardOrderedList,
+      CardBlockquote,
       TextStyle,
       Color,
       Figure,
-      Callout,
+      CardCallout,
       LinkExtension.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -87,6 +251,12 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
         },
       ],
     },
+    onFocus: () => {
+      setIsEditorFocused(true);
+    },
+    onBlur: () => {
+      setIsEditorFocused(false);
+    },
     onUpdate: ({ editor }) => {
       const json = editor.getJSON();
       onContentChangeAction?.(json);
@@ -100,17 +270,83 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
     }
   }, [value, editor, onContentChangeAction]);
 
+  // Ensure a standard paragraph at the end of the document and focus it
+  const focusTrailingParagraph = useCallback(() => {
+    if (!editor) return;
+    const { doc } = editor.state;
+    const lastNode = doc.lastChild;
+
+    if (!lastNode || lastNode.type.name !== "paragraph") {
+      const endPos = doc.content.size;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(endPos, { type: "paragraph" })
+        .setTextSelection(endPos + 1)
+        .unsetAllMarks()
+        .run();
+      return;
+    }
+
+    editor.chain().focus("end").unsetAllMarks().run();
+  }, [editor]);
+
+  // Click-outside handler: cleanly exit active block card when clicking outside cards/toolbars/modals
+  useEffect(() => {
+    if (!editor) return;
+
+    const handleDocumentMouseDown = (event: MouseEvent) => {
+      if (showLinkModal || showImageModal) return;
+
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      // Ignore clicks inside block cards, editor canvas, toolbars, status bar, or modals
+      if (
+        target.closest('[data-editor-block-card="true"]') ||
+        target.closest('[data-editor-canvas="true"]') ||
+        target.closest('[data-editor-toolbar="true"]') ||
+        target.closest('[data-editor-status="true"]') ||
+        target.closest('[data-editor-modal="true"]')
+      ) {
+        return;
+      }
+
+      if (editor.isFocused || editor.isActive("figure")) {
+        editor.commands.blur();
+        setIsEditorFocused(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleDocumentMouseDown);
+    return () => {
+      document.removeEventListener("mousedown", handleDocumentMouseDown);
+    };
+  }, [editor, showLinkModal, showImageModal]);
+
+  const blockContextValue = useMemo(
+    () => ({
+      accentColor,
+      isEditorFocused: isEditorFocused || showLinkModal || showImageModal,
+      uploadEndpoint,
+      uploadImage,
+      exitAfterNode: defaultExitAfterNode,
+    }),
+    [accentColor, isEditorFocused, showLinkModal, showImageModal, uploadEndpoint, uploadImage],
+  );
+
   if (!editor) return null;
 
   // Calculate current active formatting name for status indicator
   const getActiveFormatName = () => {
-    if (editor.isActive("heading", { level: 2 })) return "Heading 2 (H2)";
-    if (editor.isActive("heading", { level: 3 })) return "Heading 3 (H3)";
+    if (editor.isActive("heading", { level: 2 })) return "H2 Title";
+    if (editor.isActive("heading", { level: 3 })) return "H3 Subtitle";
     if (editor.isActive("bulletList")) return "Bullet List (•)";
     if (editor.isActive("orderedList")) return "Numbered List (1.)";
-    if (editor.isActive("blockquote")) return "Blockquote (“)";
+    if (editor.isActive("blockquote")) return "Quote (“)";
     if (editor.isActive("codeBlock")) return "Code Block (</>)";
-    if (editor.isActive("callout")) return "Notice Callout";
+    if (editor.isActive("callout")) return "Callout";
+    if (editor.isActive("figure")) return "Image";
     return "Normal Text (Paragraph)";
   };
 
@@ -120,11 +356,59 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
     editor.isActive("orderedList") ||
     editor.isActive("blockquote") ||
     editor.isActive("codeBlock") ||
-    editor.isActive("callout");
+    editor.isActive("callout") ||
+    editor.isActive("figure");
 
   // Single-click Exit Formatting handler
   const handleExitFormatting = () => {
+    if (editor.isActive("figure")) {
+      const { to } = editor.state.selection;
+      const afterPos = Math.min(to, editor.state.doc.content.size);
+      const resolved = editor.state.doc.resolve(afterPos);
+      if (resolved.nodeAfter?.type.name === "paragraph") {
+        editor.chain().focus().setTextSelection(afterPos + 1).unsetAllMarks().run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(afterPos, { type: "paragraph" })
+          .setTextSelection(afterPos + 1)
+          .unsetAllMarks()
+          .run();
+      }
+      return;
+    }
+
     editor.chain().focus().clearNodes().unsetAllMarks().setParagraph().run();
+  };
+
+  const handleEditorCanvasMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    // Never intercept clicks inside an active/inactive block card
+    if (target.closest('[data-editor-block-card="true"]')) {
+      return;
+    }
+
+    const proseMirrorEl = editorCanvasRef.current?.querySelector(".ProseMirror");
+    const lastChild = proseMirrorEl?.lastElementChild;
+    const clickedBelowLastBlock =
+      !lastChild || e.clientY > lastChild.getBoundingClientRect().bottom;
+
+    if (clickedBelowLastBlock) {
+      e.preventDefault();
+      focusTrailingParagraph();
+      return;
+    }
+
+    // Clicked in outer canvas padding beside blocks (not on text/paragraph directly)
+    if (target === editorCanvasRef.current || target === proseMirrorEl) {
+      if (isFormattingActive) {
+        e.preventDefault();
+        focusTrailingParagraph();
+      }
+    }
   };
 
   // Open Link Modal with prefilled selection / existing link info
@@ -217,9 +501,13 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
   };
 
   return (
-    <div className="border border-gray-200 rounded-2xl bg-white overflow-hidden shadow-sm flex flex-col">
+    <div ref={editorWrapperRef} className="border border-gray-200 rounded-2xl bg-white overflow-hidden shadow-sm flex flex-col">
       {/* Active Formatting Banner & Quick Status Bar */}
-      <div className="bg-[#121A2D] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-gray-800">
+      <div
+        data-editor-status="true"
+        onMouseDown={(e) => e.preventDefault()}
+        className="bg-[#121A2D] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-gray-800"
+      >
         <div className="flex items-center gap-2 font-mono">
           <span className="text-[#D2B896] font-semibold uppercase tracking-wider text-[10px]">Format Applied:</span>
           <span className="px-2 py-0.5 rounded bg-white/10 font-medium text-amber-200 border border-white/15">
@@ -243,7 +531,11 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
       </div>
 
       {/* Sticky Editor Formatting Toolbar */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 p-3 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm select-none">
+      <div
+        data-editor-toolbar="true"
+        onMouseDown={(e) => e.preventDefault()}
+        className="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 p-3 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm select-none"
+      >
         {/* Text Styles */}
         <button
           type="button"
@@ -428,8 +720,15 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
       </div>
 
       {/* Editor Content Area */}
-      <div className="p-6 min-h-[380px] bg-white flex-1 focus:outline-none">
-        <EditorContent editor={editor} className="prose max-w-none focus:outline-none" />
+      <div
+        ref={editorCanvasRef}
+        data-editor-canvas="true"
+        onMouseDown={handleEditorCanvasMouseDown}
+        className="p-6 min-h-[380px] bg-white flex-1 focus:outline-none cursor-text"
+      >
+        <EditorBlockProvider value={blockContextValue}>
+          <EditorContent editor={editor} className="prose max-w-none focus:outline-none" />
+        </EditorBlockProvider>
       </div>
 
       {/* Editor Footer Help Bar */}
@@ -440,7 +739,7 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
 
       {/* Named Link Modal */}
       {showLinkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-body">
+        <div data-editor-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-body">
           <div className="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl space-y-4 border border-gray-100 animate-in fade-in zoom-in duration-150">
             <div>
               <h3 className="text-lg font-display font-bold text-[#121A2D] flex items-center gap-2">
@@ -504,7 +803,7 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
 
       {/* Image Insertion Modal */}
       {showImageModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-body">
+        <div data-editor-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-body">
           <div className="w-full max-w-md bg-white rounded-2xl p-6 shadow-xl space-y-4 border border-gray-100">
             <div>
               <h3 className="text-lg font-display font-bold text-[#121A2D]">Insert Editorial Image</h3>
@@ -623,24 +922,21 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
           margin: 1.5rem 0;
         }
         .ProseMirror figure {
-          margin: 2rem 0;
-          border: 1px dashed #cbd5e1;
-          padding: 0.75rem;
-          border-radius: 12px;
-          background: #f8fafc;
+          margin: 0;
         }
-        .ProseMirror figure img {
-          max-height: 420px;
-          width: 100%;
-          object-fit: cover;
-          border-radius: 8px;
+        .ProseMirror [data-editor-block-card="true"] h2,
+        .ProseMirror [data-editor-block-card="true"] h3 {
+          margin: 0;
         }
-        .ProseMirror figcaption {
-          text-align: center;
-          font-size: 0.85rem;
-          color: #64748b;
-          margin-top: 0.5rem;
-          font-style: italic;
+        .ProseMirror [data-editor-block-card="true"] ul,
+        .ProseMirror [data-editor-block-card="true"] ol {
+          margin: 0.25rem 0;
+        }
+        .ProseMirror [data-editor-block-card="true"] blockquote {
+          margin: 0.25rem 0;
+        }
+        .ProseMirror [data-editor-block-card="true"] div[data-type="callout"] {
+          margin: 0.25rem 0;
         }
         .ProseMirror div[data-type="callout"] {
           border-left: 4px solid ${accentColor};
