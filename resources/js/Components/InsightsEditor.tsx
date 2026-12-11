@@ -501,221 +501,226 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
   };
 
   return (
-    <div ref={editorWrapperRef} className="border border-gray-200 rounded-2xl bg-white overflow-hidden shadow-sm flex flex-col">
-      {/* Active Formatting Banner & Quick Status Bar */}
-      <div
-        data-editor-status="true"
-        onMouseDown={(e) => e.preventDefault()}
-        className="bg-[#121A2D] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-gray-800"
-      >
-        <div className="flex items-center gap-2 font-mono">
-          <span className="text-[#D2B896] font-semibold uppercase tracking-wider text-[10px]">Format Applied:</span>
-          <span className="px-2 py-0.5 rounded bg-white/10 font-medium text-amber-200 border border-white/15">
-            {getActiveFormatName()}
-          </span>
-          {editor.isActive("bold") && <span className="px-1.5 py-0.5 rounded bg-white/10 font-bold">Bold</span>}
-          {editor.isActive("italic") && <span className="px-1.5 py-0.5 rounded bg-white/10 italic">Italic</span>}
-          {editor.isActive("link") && <span className="px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-200 font-semibold">🔗 Link Active</span>}
+    <div ref={editorWrapperRef} className="border border-gray-200 rounded-2xl bg-white shadow-sm flex flex-col">
+      {/* Sticky Upper Formatting Card (Compact Status + Single-Row Scrollable Toolbar) */}
+      <div className="sticky top-0 z-30 rounded-t-2xl overflow-hidden bg-white border-b border-gray-200 shadow-sm">
+        {/* Active Formatting Banner & Quick Status Bar */}
+        <div
+          data-editor-status="true"
+          onMouseDown={(e) => e.preventDefault()}
+          className="bg-[#121A2D] text-white px-3 py-1.5 text-[11px] flex items-center justify-between gap-2 border-b border-gray-800 overflow-x-auto editor-toolbar-scroll"
+        >
+          <div className="flex items-center gap-1.5 font-mono shrink-0 whitespace-nowrap">
+            <span className="text-[#D2B896] font-semibold uppercase tracking-wider text-[10px]">Format:</span>
+            <span className="px-2 py-0.5 rounded bg-white/10 font-medium text-amber-200 border border-white/15">
+              {getActiveFormatName()}
+            </span>
+            {editor.isActive("bold") && <span className="px-1.5 py-0.5 rounded bg-white/10 font-bold">Bold</span>}
+            {editor.isActive("italic") && <span className="px-1.5 py-0.5 rounded bg-white/10 italic">Italic</span>}
+            {editor.isActive("link") && <span className="px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-200 font-semibold">🔗 Link</span>}
+          </div>
+
+          {/* Exit Formatting Button */}
+          <button
+            type="button"
+            onClick={handleExitFormatting}
+            disabled={!isFormattingActive && !editor.isActive("bold") && !editor.isActive("italic")}
+            className="shrink-0 whitespace-nowrap flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#D2B896] text-[#121A2D] hover:bg-amber-200 disabled:opacity-40 disabled:pointer-events-none transition shadow-xs cursor-pointer"
+            title="Click to reset active block back to standard paragraph text"
+          >
+            <span>✕ Exit Formatting</span>
+          </button>
         </div>
 
-        {/* Exit Formatting Button */}
-        <button
-          type="button"
-          onClick={handleExitFormatting}
-          disabled={!isFormattingActive && !editor.isActive("bold") && !editor.isActive("italic")}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#D2B896] text-[#121A2D] hover:bg-amber-200 disabled:opacity-40 disabled:pointer-events-none transition shadow-sm cursor-pointer"
-          title="Click to reset active block back to standard paragraph text"
+        {/* Single-Row Horizontally Scrollable Formatting Toolbar */}
+        <div
+          data-editor-toolbar="true"
+          onMouseDown={(e) => e.preventDefault()}
+          className="flex flex-nowrap items-center gap-1.5 px-3 py-2 bg-white/95 backdrop-blur-md overflow-x-auto select-none editor-toolbar-scroll"
         >
-          <span>✕ Exit Formatting (Normal Text)</span>
-        </button>
-      </div>
-
-      {/* Sticky Editor Formatting Toolbar */}
-      <div
-        data-editor-toolbar="true"
-        onMouseDown={(e) => e.preventDefault()}
-        className="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 p-3 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm select-none"
-      >
-        {/* Text Styles */}
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-            editor.isActive("bold")
-              ? "bg-[#121A2D] text-white border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Bold (Ctrl+B)"
-        >
-          Bold
-        </button>
-
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs italic transition-all border ${
-            editor.isActive("italic")
-              ? "bg-[#121A2D] text-white border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Italic (Ctrl+I)"
-        >
-          Italic
-        </button>
-
-        <div className="w-px h-6 bg-gray-200 mx-1" />
-
-        {/* Headings */}
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-            editor.isActive("heading", { level: 2 })
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm ring-2 ring-[#121A2D]/20"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Heading 2 (H2)"
-        >
-          H2 Title
-        </button>
-
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-            editor.isActive("heading", { level: 3 })
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm ring-2 ring-[#121A2D]/20"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Heading 3 (H3)"
-        >
-          H3 Subtitle
-        </button>
-
-        <div className="w-px h-6 bg-gray-200 mx-1" />
-
-        {/* Lists */}
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-            editor.isActive("bulletList")
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Bullet List"
-        >
-          • Bullet List
-        </button>
-
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-            editor.isActive("orderedList")
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Numbered List"
-        >
-          1. Numbered List
-        </button>
-
-        <div className="w-px h-6 bg-gray-200 mx-1" />
-
-        {/* Blockquote & Code */}
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-            editor.isActive("blockquote")
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Blockquote"
-        >
-          “ Quote Block
-        </button>
-
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all border ${
-            editor.isActive("codeBlock")
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Code Block"
-        >
-          &lt;/&gt; Code
-        </button>
-
-        <button
-          type="button"
-          onClick={insertCallout}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-            editor.isActive("callout")
-              ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Insert Callout Note Box"
-        >
-          📌 Callout
-        </button>
-
-        {/* Named Link Feature */}
-        <button
-          type="button"
-          onClick={handleOpenLinkModal}
-          style={editor.isActive("link") ? { borderColor: accentColor } : {}}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-            editor.isActive("link")
-              ? "bg-blue-50 text-blue-700 font-semibold border-blue-400 shadow-sm"
-              : "border-gray-200 text-gray-700 hover:bg-gray-100"
-          }`}
-          title="Insert or Edit Named Link"
-        >
-          🔗 {editor.isActive("link") ? "Edit Link" : "Add Named Link"}
-        </button>
-
-        {editor.isActive("link") && (
+          {/* Text Styles */}
           <button
             type="button"
-            onClick={handleRemoveLink}
-            className="px-2 py-1.5 rounded-lg text-xs font-medium text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 transition"
-            title="Remove Link"
+            onClick={() => editor.chain().focus().toggleBold().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
+              editor.isActive("bold")
+                ? "bg-[#121A2D] text-white border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Bold (Ctrl+B)"
           >
-            Remove Link
+            Bold
           </button>
-        )}
 
-        <button
-          type="button"
-          onClick={() => setShowImageModal(true)}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 border border-gray-200 transition-all hover:bg-gray-100"
-          title="Insert Image with Caption"
-        >
-          🖼️ Image
-        </button>
-
-        {/* Undo / Redo */}
-        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
-            onClick={() => editor.chain().focus().undo().run()}
-            className="p-1.5 rounded-lg text-xs text-gray-600 hover:bg-gray-200 transition"
-            title="Undo"
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs italic transition-all border cursor-pointer ${
+              editor.isActive("italic")
+                ? "bg-[#121A2D] text-white border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Italic (Ctrl+I)"
           >
-            ↩️ Undo
+            Italic
           </button>
+
+          <div className="w-px h-5 bg-gray-200 mx-0.5 shrink-0" />
+
+          {/* Headings */}
           <button
             type="button"
-            onClick={() => editor.chain().focus().redo().run()}
-            className="p-1.5 rounded-lg text-xs text-gray-600 hover:bg-gray-200 transition"
-            title="Redo"
+            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
+              editor.isActive("heading", { level: 2 })
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs ring-2 ring-[#121A2D]/20"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Heading 2 (H2)"
           >
-            ↪️ Redo
+            H2 Title
           </button>
+
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
+              editor.isActive("heading", { level: 3 })
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs ring-2 ring-[#121A2D]/20"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Heading 3 (H3)"
+          >
+            H3 Subtitle
+          </button>
+
+          <div className="w-px h-5 bg-gray-200 mx-0.5 shrink-0" />
+
+          {/* Lists */}
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBulletList().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              editor.isActive("bulletList")
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Bullet List"
+          >
+            • Bullet List
+          </button>
+
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              editor.isActive("orderedList")
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Numbered List"
+          >
+            1. Numbered List
+          </button>
+
+          <div className="w-px h-5 bg-gray-200 mx-0.5 shrink-0" />
+
+          {/* Blockquote & Code */}
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              editor.isActive("blockquote")
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Blockquote"
+          >
+            “ Quote
+          </button>
+
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-mono transition-all border cursor-pointer ${
+              editor.isActive("codeBlock")
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Code Block"
+          >
+            &lt;/&gt; Code
+          </button>
+
+          <button
+            type="button"
+            onClick={insertCallout}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              editor.isActive("callout")
+                ? "bg-[#121A2D] text-[#D2B896] border-[#121A2D] shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Insert Callout Note Box"
+          >
+            📌 Callout
+          </button>
+
+          {/* Named Link Feature */}
+          <button
+            type="button"
+            onClick={handleOpenLinkModal}
+            style={editor.isActive("link") ? { borderColor: accentColor } : {}}
+            className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              editor.isActive("link")
+                ? "bg-blue-50 text-blue-700 font-semibold border-blue-400 shadow-xs"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
+            }`}
+            title="Insert or Edit Named Link"
+          >
+            🔗 {editor.isActive("link") ? "Edit Link" : "Link"}
+          </button>
+
+          {editor.isActive("link") && (
+            <button
+              type="button"
+              onClick={handleRemoveLink}
+              className="shrink-0 whitespace-nowrap px-2 py-1 rounded-lg text-xs font-medium text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 transition cursor-pointer"
+              title="Remove Link"
+            >
+              Unlink
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowImageModal(true)}
+            className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium text-gray-700 border border-gray-200 transition-all hover:bg-gray-100 cursor-pointer"
+            title="Insert Image with Caption"
+          >
+            🖼️ Image
+          </button>
+
+          <div className="w-px h-5 bg-gray-200 mx-0.5 shrink-0" />
+
+          {/* Undo / Redo */}
+          <div className="ml-auto flex items-center gap-1 shrink-0 whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().undo().run()}
+              className="px-2 py-1 rounded-lg text-xs text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+              title="Undo"
+            >
+              ↩️ Undo
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().redo().run()}
+              className="px-2 py-1 rounded-lg text-xs text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+              title="Redo"
+            >
+              ↪️ Redo
+            </button>
+          </div>
         </div>
       </div>
 
@@ -732,7 +737,7 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
       </div>
 
       {/* Editor Footer Help Bar */}
-      <div className="px-4 py-2 bg-gray-50 border-t border-gray-150 text-[11px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-2 bg-gray-50 border-t border-gray-150 rounded-b-2xl text-[11px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
         <span>💡 <strong>Help:</strong> Highlight text to apply links/styles. Press <kbd className="bg-white border rounded px-1">Enter</kbd> twice in lists to return to normal text.</span>
         <span>Sticky toolbar locked to top while scrolling.</span>
       </div>
@@ -890,6 +895,20 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
         .ProseMirror {
           outline: none !important;
           min-height: 380px;
+        }
+        .editor-toolbar-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 transparent;
+        }
+        .editor-toolbar-scroll::-webkit-scrollbar {
+          height: 5px;
+        }
+        .editor-toolbar-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .editor-toolbar-scroll::-webkit-scrollbar-thumb {
+          background-color: #cbd5e1;
+          border-radius: 9999px;
         }
         .ProseMirror p.is-editor-empty:first-child::before {
           content: attr(data-placeholder);
