@@ -97,6 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/diaspora-updates/{diasporaUpdate}', [AdminDiasporaUpdateController::class, 'update'])->name('diaspora-updates.update');
         Route::delete('/diaspora-updates/{diasporaUpdate}', [AdminDiasporaUpdateController::class, 'destroy'])->name('diaspora-updates.destroy');
         Route::post('/upload', [UploadController::class, 'store'])->name('upload');
+        Route::post('/media-upload', [UploadController::class, 'media'])->name('media.upload');
         Route::post('/diaspora-upload', [UploadController::class, 'diaspora'])->name('diaspora.upload');
         Route::post('/partner-upload', [UploadController::class, 'partner'])->name('partner.upload');
         Route::get('/image-proxy', [UploadController::class, 'proxy'])->name('image.proxy');

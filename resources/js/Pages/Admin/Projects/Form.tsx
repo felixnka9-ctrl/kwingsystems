@@ -35,6 +35,7 @@ const existingGallery = (item: any): GalleryImage[] => {
         id: `existing-${index}`,
         file: new File([], url),
         preview: getImageUrl(url),
+        url,
     }));
 };
 
@@ -112,7 +113,7 @@ export default function Form({ title, item }: { title: string; item?: any }) {
 
         const savedGalleryUrls = galleryImages
             .filter((galleryImage) => galleryImage.id.startsWith('existing-'))
-            .map((galleryImage) => galleryImage.preview);
+            .map((galleryImage) => galleryImage.url || galleryImage.preview);
         data.append('galleryImages', JSON.stringify(savedGalleryUrls));
 
         galleryImages
@@ -158,12 +159,29 @@ export default function Form({ title, item }: { title: string; item?: any }) {
 
                     <section className="space-y-4">
                         <h2 className="text-lg font-semibold text-[#121A2D]">Main Image</h2>
-                        <ImageCropperWrapper name="imageFile" label={edit ? 'Upload new main image' : 'Upload main image'} description="Pick an image and crop it before saving the project." initialImage={item?.image ? getImageUrl(item.image) : undefined} onFileReadyAction={setSelectedFile} />
+                        <ImageCropperWrapper
+                            name="imageFile"
+                            label={edit ? 'Upload new main image' : 'Upload main image'}
+                            description="Pick an image, crop it, and upload directly to Cloudflare R2."
+                            initialImage={item?.image ? getImageUrl(item.image) : undefined}
+                            urlValue={form.image}
+                            uploadEndpoint="/admin/media-upload"
+                            uploadFolder="projects"
+                            onFileReadyAction={setSelectedFile}
+                            onUploadedUrlAction={(url) => update('image', url)}
+                        />
+                        <div className="relative"><div className="absolute inset-0 flex items-center" aria-hidden="true"><div className="w-full border-t border-gray-200" /></div><div className="relative flex justify-center text-sm font-medium leading-6"><span className="bg-white px-6 text-gray-400">Or use main image URL</span></div></div>
+                        <label className="block text-sm font-medium text-gray-700">Main Image URL<input value={form.image} onChange={(event) => update('image', event.target.value)} className="mt-2 w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="https://example.com/project-cover.jpg" /></label>
                     </section>
 
                     <section className="space-y-4">
                         <h2 className="text-lg font-semibold text-[#121A2D]">Gallery Images</h2>
-                        <GalleryImageManager images={galleryImages} onImagesChange={setGalleryImages} />
+                        <GalleryImageManager
+                            images={galleryImages}
+                            onImagesChange={setGalleryImages}
+                            uploadEndpoint="/admin/media-upload"
+                            uploadFolder="projects/gallery"
+                        />
                     </section>
 
                     <section className="space-y-4">

@@ -55,7 +55,18 @@ export default function Form({ title, item }: { title: string; item?: any }) {
                     <label className="block text-sm font-medium text-gray-700">Description<textarea required rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2" placeholder="Describe the service..." /></label>
                     <label className="block text-sm font-medium text-gray-700">Service Items (comma separated)<textarea required rows={3} value={form.items} onChange={(event) => setForm({ ...form, items: event.target.value })} className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2" placeholder="Architectural Renders, Walkthroughs, Presentation Packages..." /></label>
                     <label className="block text-sm font-medium text-gray-700">Sort Order<input type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) || 0 })} readOnly={edit} className={`mt-2 w-full rounded-lg border border-gray-200 px-4 py-2 ${edit ? 'bg-gray-50 text-gray-600' : ''}`} /><span className="mt-1 block text-xs text-gray-500">{edit ? 'Sort order can be managed from the services list page' : 'Lower numbers appear first.'}</span></label>
-                    <ImageCropperWrapper label="Upload Image File" description="Select an image and crop it before it is uploaded." initialImage={item?.image ? getImageUrl(item.image) : undefined} onFileReadyAction={setSelectedFile} />
+                    <ImageCropperWrapper
+                        label="Upload Image File"
+                        description="Select an image, crop it, and upload directly to Cloudflare R2."
+                        initialImage={item?.image ? getImageUrl(item.image) : undefined}
+                        urlValue={form.image}
+                        uploadEndpoint="/admin/media-upload"
+                        uploadFolder="services"
+                        onFileReadyAction={setSelectedFile}
+                        onUploadedUrlAction={(url) => setForm((current) => ({ ...current, image: url }))}
+                    />
+                    <div className="relative"><div className="absolute inset-0 flex items-center" aria-hidden="true"><div className="w-full border-t border-gray-200" /></div><div className="relative flex justify-center text-sm font-medium leading-6"><span className="bg-white px-6 text-gray-400">Or use image URL</span></div></div>
+                    <label className="block text-sm font-medium text-gray-700">Image URL<input value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2" placeholder="https://example.com/service-image.jpg" /></label>
                     <div className="flex justify-end gap-3 border-t border-gray-100 pt-6"><BackButton variant="admin" href="/admin/services" label="Cancel" /><button type="submit" disabled={pending} className="rounded-lg bg-[#121A2D] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-70">{pending ? (edit ? 'Updating Service…' : 'Saving Service…') : (edit ? 'Update Service' : 'Save Service')}</button></div>
                 </form>
             </div>

@@ -92,6 +92,7 @@ export default function InsightsCreateForm({ initialData }: { initialData?: any 
 
   const handleCoverImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -104,6 +105,7 @@ export default function InsightsCreateForm({ initialData }: { initialData?: any 
 
   const handleAvatarImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {

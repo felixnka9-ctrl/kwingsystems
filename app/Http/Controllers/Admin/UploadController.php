@@ -57,7 +57,7 @@ class UploadController extends Controller
     public function partner(Request $request, FileUploadService $uploads)
     {
         $request->validate([
-            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp|max:5120',
+            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,svg|max:5120',
         ]);
 
         try {
@@ -65,7 +65,7 @@ class UploadController extends Controller
                 $uploads->store(
                     $request->file('file'),
                     'partners',
-                    ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+                    ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
                     5120,
                 ),
             );
@@ -73,6 +73,39 @@ class UploadController extends Controller
             Log::error('Partner logo upload failed.', ['exception' => $exception]);
 
             return response()->json(['message' => 'The partner logo could not be uploaded. Please try again.'], 500);
+        }
+    }
+
+    public function media(Request $request, FileUploadService $uploads)
+    {
+        $validated = $request->validate([
+            'folder' => ['nullable', 'string', 'in:insights,services,projects,projects/gallery,team,partners,general'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,svg', 'max:25600'],
+        ]);
+
+        $folder = $validated['folder'] ?? 'general';
+        $allowedExtensions = $folder === 'partners'
+            ? ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']
+            : ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+        $extension = strtolower($request->file('file')->getClientOriginalExtension() ?: $request->file('file')->extension());
+        if (! in_array($extension, $allowedExtensions, true)) {
+            return response()->json(['message' => 'This file type is not allowed for the selected upload target.'], 422);
+        }
+
+        try {
+            return response()->json(
+                $uploads->store(
+                    $request->file('file'),
+                    $folder,
+                    $allowedExtensions,
+                    25600,
+                ),
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Admin media upload failed.', ['folder' => $folder, 'exception' => $exception]);
+
+            return response()->json(['message' => 'The image could not be uploaded. Please try again.'], 500);
         }
     }
 

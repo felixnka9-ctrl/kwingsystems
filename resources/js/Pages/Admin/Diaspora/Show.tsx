@@ -61,7 +61,19 @@ export default function DiasporaProjectDetailClient({ project: initialProject }:
   // Media & Documents for new update
   const [mediaItems, setMediaItems] = useState<Array<{ url: string; caption: string; type: "image" | "video" }>>([]);
   const [mediaUploading, setMediaUploading] = useState(false);
+  const [manualMediaUrl, setManualMediaUrl] = useState("");
   const [financialDocs, setFinancialDocs] = useState<Array<{ name: string; url: string }>>([]);
+
+  function handleAddMediaUrl() {
+    const trimmed = manualMediaUrl.trim();
+    if (!trimmed) return;
+    const isVideo = /\.(mp4|mov|webm)(\?.*)?$/i.test(trimmed);
+    setMediaItems((prev) => [
+      ...prev,
+      { url: trimmed, caption: trimmed.split("/").pop()?.split("?")[0] || "Media", type: isVideo ? "video" : "image" },
+    ]);
+    setManualMediaUrl("");
+  }
 
   // Comment Reply State
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -747,6 +759,24 @@ export default function DiasporaProjectDetailClient({ project: initialProject }:
                   onChange={(e) => handleFileUpload(e, true)}
                   className="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#121A2D] file:text-[#D2B896] hover:file:bg-gray-800 cursor-pointer"
                 />
+
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={manualMediaUrl}
+                    onChange={(e) => setManualMediaUrl(e.target.value)}
+                    placeholder="Or paste photo/video URL (https://...)"
+                    className="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:border-[#D2B896] bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddMediaUrl}
+                    disabled={!manualMediaUrl.trim()}
+                    className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
+                  >
+                    Add URL
+                  </button>
+                </div>
 
                 {mediaItems.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-2">

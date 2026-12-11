@@ -1,23 +1,25 @@
 import { useState, type ChangeEvent } from "react";
 import RobustImageCropper from "./RobustImageCropper";
+import { postJson } from "../lib/http";
+import { getImageUrl } from "../lib/getImageUrl";
 
 export interface GalleryImage {
   id: string;
   file: File;
   preview: string;
+  url?: string;
 }
 
 interface GalleryImageManagerProps {
   images: GalleryImage[];
   onImagesChange: (images: GalleryImage[]) => void;
+  uploadEndpoint?: string;
+  uploadFolder?: string;
 }
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const cropSource = (url: string) => {
-  // Local previews are data/blob URLs and must stay client-side. Sending
-  // them through the R2 proxy makes the proxy reject the URL and leaves the
-  // cropper with no image when several files are selected at once.
   if (/^(data|blob):/i.test(url)) return url;
 
   try {
@@ -37,7 +39,12 @@ const readPreview = (file: File): Promise<string> => new Promise((resolve, rejec
   reader.readAsDataURL(file);
 });
 
-export default function GalleryImageManager({ images, onImagesChange }: GalleryImageManagerProps) {
+export default function GalleryImageManager({
+  images,
+  onImagesChange,
+  uploadEndpoint,
+  uploadFolder = "projects/gallery",
+}: GalleryImageManagerProps) {
   const [currentCropIndex, setCurrentCropIndex] = useState<number | null>(null);
   const [croppedFile, setCroppedFile] = useState<File | null>(null);
   const [batchUploadMode, setBatchUploadMode] = useState(false);
@@ -45,6 +52,26 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
   const [currentBatchIndex, setCurrentBatchIndex] = useState(0);
   const [batchCroppedFile, setBatchCroppedFile] = useState<File | null>(null);
   const [batchAcceptedImages, setBatchAcceptedImages] = useState<GalleryImage[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [manualUrl, setManualUrl] = useState("");
+
+  const uploadToCloudflare = async (file: File): Promise<string> => {
+    if (!uploadEndpoint) {
+      throw new Error("Upload endpoint is not configured.");
+    }
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+    if (uploadFolder) {
+      formData.append("folder", uploadFolder);
+    }
+
+    const response = await postJson<{ url?: string }>(uploadEndpoint, formData);
+    if (!response.url) {
+      throw new Error("Upload succeeded without returning a public URL.");
+    }
+    return response.url;
+  };
 
   const handleImageAdd = async (event: ChangeEvent<HTMLInputElement>) => {
     event.preventDefault();
@@ -52,6 +79,7 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
     event.target.value = "";
     if (!files.length) return;
 
+    setUploadError(null);
     try {
       const newImages = await Promise.all(files.map(async (file) => ({
         id: newId(),
@@ -91,6 +119,25 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
   const handleApplyBatchCrop = async () => {
     if (!batchCroppedFile || currentBatchIndex >= pendingImages.length) return;
 
+    setUploadError(null);
+    if (uploadEndpoint) {
+      setUploading(true);
+      try {
+        const uploadedUrl = await uploadToCloudflare(batchCroppedFile);
+        finishBatchItem({
+          id: `existing-${newId()}`,
+          file: new File([], uploadedUrl),
+          preview: getImageUrl(uploadedUrl),
+          url: uploadedUrl,
+        });
+      } catch (error) {
+        setUploadError(error instanceof Error ? error.message : "Failed to upload cropped image.");
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     finishBatchItem({
       id: newId(),
       file: batchCroppedFile,
@@ -98,55 +145,69 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
     });
   };
 
-  const handleSkipBatchCrop = () => {
-    if (currentBatchIndex >= pendingImages.length) return;
-
-    const pendingImage = pendingImages[currentBatchIndex];
-    finishBatchItem({
-      id: newId(),
-      file: pendingImage.file,
-      preview: pendingImage.preview,
-    });
-  };
-
   const handleCancelBatch = () => {
+    if (uploading) return;
     setBatchUploadMode(false);
     setPendingImages([]);
     setCurrentBatchIndex(0);
     setBatchCroppedFile(null);
     setBatchAcceptedImages([]);
-  };
-
-  const handleSkipRemainingBatch = () => {
-    const remainingImages = pendingImages.slice(currentBatchIndex).map((pendingImage) => ({
-      id: newId(),
-      file: pendingImage.file,
-      preview: pendingImage.preview,
-    }));
-
-    onImagesChange([...images, ...batchAcceptedImages, ...remainingImages]);
-    setBatchUploadMode(false);
-    setPendingImages([]);
-    setCurrentBatchIndex(0);
-    setBatchCroppedFile(null);
-    setBatchAcceptedImages([]);
+    setUploadError(null);
   };
 
   const handleApplyCrop = async () => {
     if (!croppedFile || currentCropIndex === null || !images[currentCropIndex]) return;
 
+    setUploadError(null);
     const updatedImages = [...images];
+
+    if (uploadEndpoint) {
+      setUploading(true);
+      try {
+        const uploadedUrl = await uploadToCloudflare(croppedFile);
+        updatedImages[currentCropIndex] = {
+          id: `existing-${newId()}`,
+          file: new File([], uploadedUrl),
+          preview: getImageUrl(uploadedUrl),
+          url: uploadedUrl,
+        };
+        onImagesChange(updatedImages);
+        setCurrentCropIndex(null);
+        setCroppedFile(null);
+      } catch (error) {
+        setUploadError(error instanceof Error ? error.message : "Failed to upload cropped image.");
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     updatedImages[currentCropIndex] = {
       ...updatedImages[currentCropIndex],
-      // A cropped existing image is now a new upload and must not be sent
-      // back as a data URL in the existing gallery URL list.
       id: updatedImages[currentCropIndex].id.startsWith("existing-") ? newId() : updatedImages[currentCropIndex].id,
       file: croppedFile,
       preview: await readPreview(croppedFile),
+      url: undefined,
     };
     onImagesChange(updatedImages);
     setCurrentCropIndex(null);
     setCroppedFile(null);
+  };
+
+  const handleAddUrl = () => {
+    const trimmed = manualUrl.trim();
+    if (!trimmed) return;
+
+    onImagesChange([
+      ...images,
+      {
+        id: `existing-${newId()}`,
+        file: new File([], trimmed),
+        preview: getImageUrl(trimmed),
+        url: trimmed,
+      },
+    ]);
+    setManualUrl("");
   };
 
   const handleImageRemove = (index: number) => {
@@ -169,19 +230,30 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold text-[#121A2D]">Crop Image {currentBatchIndex + 1} of {pendingImages.length}</h3>
-              <p className="text-sm text-gray-500">Process each image or skip to add the original.</p>
+              <p className="text-sm text-gray-500">
+                {uploadEndpoint
+                  ? "Crop each image before uploading directly to Cloudflare R2."
+                  : "Crop each image before adding it to the gallery."}
+              </p>
             </div>
-            <button type="button" onClick={handleCancelBatch} className="text-gray-500 hover:text-gray-700">Cancel All</button>
+            <button type="button" onClick={handleCancelBatch} disabled={uploading} className="text-gray-500 hover:text-gray-700 disabled:opacity-50">Cancel All</button>
           </div>
-          <RobustImageCropper key={currentImage.id} image={cropSource(currentImage.preview)} onCropComplete={setBatchCroppedFile} />
-          <div className="mt-6 flex items-center justify-between border-t border-gray-200 pt-4">
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={handleSkipBatchCrop} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">Use Original &amp; Continue</button>
-              <button type="button" onClick={handleSkipRemainingBatch} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50">Skip Remaining</button>
+          {uploadError && (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {uploadError}
             </div>
+          )}
+          <RobustImageCropper key={currentImage.id} image={cropSource(currentImage.preview)} onCropComplete={setBatchCroppedFile} />
+          <div className="mt-6 flex items-center justify-end border-t border-gray-200 pt-4">
             <div className="flex gap-3">
-              <button type="button" onClick={handleCancelBatch} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel All</button>
-              <button type="button" onClick={handleApplyBatchCrop} disabled={!batchCroppedFile} className="rounded-lg bg-[#121A2D] px-5 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-[#1F2C3D]">{currentBatchIndex < pendingImages.length - 1 ? "Next Image" : "Finish"}</button>
+              <button type="button" onClick={handleCancelBatch} disabled={uploading} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">Cancel All</button>
+              <button type="button" onClick={handleApplyBatchCrop} disabled={uploading || !batchCroppedFile} className="rounded-lg bg-[#121A2D] px-5 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-[#1F2C3D] cursor-pointer">
+                {uploading
+                  ? "Uploading to Cloudflare..."
+                  : currentBatchIndex < pendingImages.length - 1
+                    ? (uploadEndpoint ? "Crop, Upload & Next" : "Next Image")
+                    : (uploadEndpoint ? "Crop, Upload & Finish" : "Finish")}
+              </button>
             </div>
           </div>
         </div>
@@ -195,12 +267,19 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
         <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-[#121A2D]">Crop Gallery Image {currentCropIndex + 1}</h3>
-            <button type="button" onClick={() => { setCurrentCropIndex(null); setCroppedFile(null); }} className="text-gray-500 hover:text-gray-700">Cancel</button>
+            <button type="button" onClick={() => { if (!uploading) { setCurrentCropIndex(null); setCroppedFile(null); setUploadError(null); } }} className="text-gray-500 hover:text-gray-700">Cancel</button>
           </div>
+          {uploadError && (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {uploadError}
+            </div>
+          )}
           <RobustImageCropper key={images[currentCropIndex].id} image={cropSource(images[currentCropIndex].preview)} onCropComplete={setCroppedFile} />
           <div className="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-4">
-            <button type="button" onClick={() => { setCurrentCropIndex(null); setCroppedFile(null); }} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button type="button" onClick={handleApplyCrop} disabled={!croppedFile} className="rounded-lg bg-[#121A2D] px-5 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-[#1F2C3D]">Apply Crop</button>
+            <button type="button" onClick={() => { setCurrentCropIndex(null); setCroppedFile(null); setUploadError(null); }} disabled={uploading} className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+            <button type="button" onClick={handleApplyCrop} disabled={uploading || !croppedFile} className="rounded-lg bg-[#121A2D] px-5 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-[#1F2C3D] cursor-pointer">
+              {uploading ? "Uploading to Cloudflare..." : uploadEndpoint ? "Apply & Upload" : "Apply Crop"}
+            </button>
           </div>
         </div>
       </div>
@@ -224,7 +303,7 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
                     <img src={image.preview} alt={`Gallery image ${index + 1}`} className="h-full w-full object-cover" />
                   </div>
                   <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-lg bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                    <button type="button" onClick={() => { setCurrentCropIndex(index); setCroppedFile(null); }} className="rounded bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-100">Crop</button>
+                    <button type="button" onClick={() => { setCurrentCropIndex(index); setCroppedFile(null); setUploadError(null); }} className="rounded bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-100">Crop</button>
                     <button type="button" onClick={() => handleImageRemove(index)} className="rounded bg-red-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-600">Remove</button>
                   </div>
                   <div className="absolute left-2 top-2 rounded bg-black/60 px-2 py-1 text-xs text-white">{index + 1}</div>
@@ -238,13 +317,31 @@ export default function GalleryImageManager({ images, onImagesChange }: GalleryI
       )}
 
       <div className="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center transition-colors hover:border-[#D2B896]">
-        <input type="file" accept="image/*" multiple onChange={handleImageAdd} className="hidden" id="add-gallery-image" />
+        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple onChange={handleImageAdd} className="hidden" id="add-gallery-image" />
         <label htmlFor="add-gallery-image" className="cursor-pointer">
           <div className="flex flex-col items-center gap-3">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100"><svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></div>
-            <div className="text-center"><span className="block text-sm font-medium text-gray-700">Upload Images</span><span className="mt-1 block text-xs text-gray-500">Select multiple images to crop each one</span></div>
+            <div className="text-center"><span className="block text-sm font-medium text-gray-700">Upload &amp; Crop Gallery Images</span><span className="mt-1 block text-xs text-gray-500">Select images to crop each one and upload to Cloudflare R2</span></div>
           </div>
         </label>
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          type="url"
+          value={manualUrl}
+          onChange={(e) => setManualUrl(e.target.value)}
+          placeholder="Or add gallery image by URL (https://...)"
+          className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#D2B896]"
+        />
+        <button
+          type="button"
+          onClick={handleAddUrl}
+          disabled={!manualUrl.trim()}
+          className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
+        >
+          Add URL
+        </button>
       </div>
     </div>
   );

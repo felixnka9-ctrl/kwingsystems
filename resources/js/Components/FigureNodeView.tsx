@@ -12,10 +12,9 @@ export default function FigureNodeView({
   updateAttributes,
   deleteNode,
 }: ReactNodeViewProps) {
-  const { isEditorFocused, uploadImage, exitAfterNode } = useEditorBlockContext();
+  const { isEditorFocused, openImageCropper, exitAfterNode } = useEditorBlockContext();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [showUrlEditor, setShowUrlEditor] = useState(false);
   const [draftUrl, setDraftUrl] = useState(String(node.attrs.src || ''));
@@ -34,23 +33,17 @@ export default function FigureNodeView({
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setUploading(true);
     setUploadError(null);
-    try {
-      const uploadedUrl = await uploadImage(file);
+    openImageCropper(file, (uploadedUrl) => {
       updateAttributes({ src: uploadedUrl });
       setDraftUrl(uploadedUrl);
       setShowUrlEditor(false);
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : 'Image upload failed. Please try again.');
-    } finally {
-      setUploading(false);
-    }
+    });
   };
 
   const handleApplyUrl = () => {
@@ -80,7 +73,6 @@ export default function FigureNodeView({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            disabled={uploading}
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -89,9 +81,9 @@ export default function FigureNodeView({
               e.stopPropagation();
               fileInputRef.current?.click();
             }}
-            className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-60 cursor-pointer"
+            className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700 transition hover:bg-gray-100 cursor-pointer"
           >
-            {uploading ? 'Uploading...' : 'Replace Image'}
+            Replace Image
           </button>
           <button
             type="button"

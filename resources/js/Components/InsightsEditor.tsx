@@ -13,6 +13,7 @@ import { common, createLowlight } from "lowlight";
 import { Figure } from "../lib/tiptap/figure";
 import { Callout } from "../lib/tiptap/callout";
 import EditorBlockCard, { EditorBlockProvider, defaultExitAfterNode, getHeadingLabel, useEditorBlockContext } from "./EditorBlockCard";
+import RobustImageCropper from "./RobustImageCropper";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const lowlight = createLowlight(common);
@@ -182,6 +183,12 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
   const [uploadingImage, setUploadingImage] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
+  // Shared cropper modal state for editorial images (modal + FigureNodeView)
+  const [cropSourceData, setCropSourceData] = useState<string | null>(null);
+  const [croppedEditorFile, setCroppedEditorFile] = useState<File | null>(null);
+  const [cropError, setCropError] = useState<string | null>(null);
+  const cropCallbackRef = useRef<((url: string) => void) | null>(null);
+
   // Named link modal state
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkDisplayName, setLinkDisplayName] = useState("");
@@ -291,12 +298,48 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
     editor.chain().focus("end").unsetAllMarks().run();
   }, [editor]);
 
+  const openImageCropper = useCallback((file: File, onUploaded: (url: string) => void) => {
+    setCropError(null);
+    setCroppedEditorFile(null);
+    cropCallbackRef.current = onUploaded;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropSourceData(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleApplyEditorCrop = async () => {
+    if (!croppedEditorFile) return;
+    setUploadingImage(true);
+    setCropError(null);
+    try {
+      const url = await uploadImage(croppedEditorFile);
+      cropCallbackRef.current?.(url);
+      setCropSourceData(null);
+      setCroppedEditorFile(null);
+      cropCallbackRef.current = null;
+    } catch (error) {
+      setCropError(error instanceof Error ? error.message : "Image upload failed.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleCancelEditorCrop = () => {
+    if (uploadingImage) return;
+    setCropSourceData(null);
+    setCroppedEditorFile(null);
+    setCropError(null);
+    cropCallbackRef.current = null;
+  };
+
   // Click-outside handler: cleanly exit active block card when clicking outside cards/toolbars/modals
   useEffect(() => {
     if (!editor) return;
 
     const handleDocumentMouseDown = (event: MouseEvent) => {
-      if (showLinkModal || showImageModal) return;
+      if (showLinkModal || showImageModal || cropSourceData) return;
 
       const target = event.target as HTMLElement | null;
       if (!target) return;
@@ -322,17 +365,18 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
     return () => {
       document.removeEventListener("mousedown", handleDocumentMouseDown);
     };
-  }, [editor, showLinkModal, showImageModal]);
+  }, [editor, showLinkModal, showImageModal, cropSourceData]);
 
   const blockContextValue = useMemo(
     () => ({
       accentColor,
-      isEditorFocused: isEditorFocused || showLinkModal || showImageModal,
+      isEditorFocused: isEditorFocused || showLinkModal || showImageModal || Boolean(cropSourceData),
       uploadEndpoint,
       uploadImage,
+      openImageCropper,
       exitAfterNode: defaultExitAfterNode,
     }),
-    [accentColor, isEditorFocused, showLinkModal, showImageModal, uploadEndpoint, uploadImage],
+    [accentColor, isEditorFocused, showLinkModal, showImageModal, cropSourceData, uploadEndpoint, uploadImage, openImageCropper],
   );
 
   if (!editor) return null;
@@ -822,18 +866,11 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
                   type="file"
                   ref={imageInputRef}
                   accept="image/jpeg,image/png,image/gif,image/webp"
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = "";
                     if (file) {
-                      setUploadingImage(true);
-                      try {
-                        const url = await uploadImage(file);
-                        setImageUrl(url);
-                      } catch (error) {
-                        alert(error instanceof Error ? error.message : "Upload failed");
-                      } finally {
-                        setUploadingImage(false);
-                      }
+                      openImageCropper(file, (url) => setImageUrl(url));
                     }
                   }}
                   className="hidden"
@@ -845,7 +882,7 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
                     disabled={uploadingImage}
                     className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition disabled:opacity-60"
                   >
-                    {uploadingImage ? "Uploading..." : "Upload"}
+                    {uploadingImage ? "Uploading..." : "Upload & Crop"}
                   </button>
                   <input
                     type="url"
@@ -884,6 +921,58 @@ export default function InsightsEditor({ value, accentColor = "#B23A48", onConte
                 className="px-4 py-2 bg-[#121A2D] text-white rounded-lg font-medium disabled:opacity-60"
               >
                 Insert Node
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shared Editorial Image Cropper Modal */}
+      {cropSourceData && (
+        <div data-editor-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 font-body">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-[#121A2D]">Crop Editorial Image</h3>
+                <p className="text-xs text-gray-500">Adjust the crop, then click Apply &amp; Upload to save directly to Cloudflare R2.</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCancelEditorCrop}
+                disabled={uploadingImage}
+                className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+
+            {cropError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {cropError}
+              </div>
+            )}
+
+            <RobustImageCropper
+              image={cropSourceData}
+              onCropComplete={setCroppedEditorFile}
+            />
+
+            <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={handleCancelEditorCrop}
+                disabled={uploadingImage}
+                className="px-5 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyEditorCrop}
+                disabled={uploadingImage || !croppedEditorFile}
+                className="px-5 py-2.5 rounded-lg bg-[#121A2D] text-sm font-medium text-white hover:bg-[#1F2C3D] disabled:opacity-50 cursor-pointer"
+              >
+                {uploadingImage ? "Uploading to Cloudflare..." : "Apply & Upload"}
               </button>
             </div>
           </div>

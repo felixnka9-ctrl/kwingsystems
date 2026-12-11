@@ -7,6 +7,7 @@ export type EditorBlockContextValue = {
   isEditorFocused: boolean;
   uploadEndpoint: string;
   uploadImage: (file: File) => Promise<string>;
+  openImageCropper: (file: File, onUploaded: (url: string) => void) => void;
   exitAfterNode: (editor: Editor, getPos: () => number | undefined, nodeSize: number) => void;
 };
 
@@ -43,6 +44,7 @@ const EditorBlockContext = createContext<EditorBlockContextValue>({
   uploadImage: async () => {
     throw new Error('Upload handler not configured');
   },
+  openImageCropper: () => {},
   exitAfterNode: defaultExitAfterNode,
 });
 
