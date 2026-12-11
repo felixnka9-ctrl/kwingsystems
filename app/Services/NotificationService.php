@@ -3,14 +3,49 @@ namespace App\Services;
 use App\Models\Enquiry;
 use App\Models\JobApplication;
 use App\Models\Setting;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 class NotificationService
 {
     public function enquiryReceived(Enquiry $enquiry): void
     {
-        $to = $this->notificationRecipient();
-        if (! $to) return;
-        $this->send($to, 'New Kwing Systems enquiry', "New enquiry from {$enquiry->name} ({$enquiry->email})\n\n{$enquiry->brief}");
+        $recipients = $this->notificationRecipients();
+        if (! $recipients) return;
+
+        $isDiaspora = Str::startsWith(Str::lower((string) $enquiry->project_type), 'diaspora');
+        $type = $isDiaspora
+            ? 'Diaspora — '.Str::headline(Str::replace('-', ' ', Str::after($enquiry->project_type, 'diaspora-')))
+            : Str::headline(Str::replace(['-', '_'], ' ', (string) $enquiry->project_type));
+
+        $details = [
+            'New website enquiry received',
+            '',
+            'Enquiry type: '.$type,
+            'Diaspora enquiry: '.($isDiaspora ? 'Yes' : 'No'),
+            'Reference: '.$enquiry->id,
+            'Submitted: '.$enquiry->created_at?->toDateTimeString(),
+            '',
+            'Contact details',
+            'Name: '.($enquiry->name ?: 'Not provided'),
+            'Email: '.($enquiry->email ?: 'Not provided'),
+            'Phone: '.($enquiry->phone ?: 'Not provided'),
+            '',
+            'Project details',
+            'Project type: '.($enquiry->project_type ?: 'Not provided'),
+            'Location: '.($enquiry->location ?: 'Not provided'),
+            'Country: '.($enquiry->country ?: 'Not provided'),
+            'Budget: '.($enquiry->budget ?: 'Not provided'),
+            'Land status: '.($enquiry->land_status ?: 'Not provided'),
+            'Project stage: '.($enquiry->project_stage ?: 'Not provided'),
+            'Preferred contact: '.($enquiry->preferred_contact ?: 'Not provided'),
+            'Best time to contact: '.($enquiry->best_time ?: 'Not provided'),
+            '',
+            'Enquiry details',
+            $enquiry->brief ?: 'No enquiry details were provided.',
+        ];
+
+        $subject = $isDiaspora ? 'New diaspora enquiry' : 'New website enquiry';
+        $this->send($recipients, $subject, implode("\n", $details));
     }
     public function enquiryReply(Enquiry $enquiry, string $message, string $from): void
     {
@@ -21,18 +56,33 @@ class NotificationService
     }
     public function applicationReceived(JobApplication $application): void
     {
-        $to = $this->notificationRecipient();
-        if (! $to) return;
-        $this->send($to, 'New career application', "New career application from {$application->name} for {$application->jobPost?->title}");
+        $recipients = $this->notificationRecipients();
+        if (! $recipients) return;
+        $this->send($recipients, 'New career application', "New career application from {$application->name} for {$application->jobPost?->title}");
     }
-    private function send(string $to, string $subject, string $body, ?string $from = null): void
+    private function send(string|array $to, string $subject, string $body, ?string $from = null): void
     {
         $from ??= config('mail.from.address');
-        Mail::raw($body, fn ($message) => $message->to($to)->from($from)->subject($subject));
+        $recipients = is_array($to) ? array_values($to) : [$to];
+        $primaryRecipient = array_shift($recipients);
+
+        Mail::raw($body, function ($message) use ($primaryRecipient, $recipients, $from, $subject): void {
+            $message->to($primaryRecipient)->from($from)->subject($subject);
+            if ($recipients) {
+                $message->bcc($recipients);
+            }
+        });
     }
 
-    private function notificationRecipient(): string
+    private function notificationRecipients(): array
     {
-        return (string) (Setting::query()->where('key', 'notificationEmail')->value('value') ?: config('mail.from.address', ''));
+        $saved = Setting::query()->where('key', 'notificationEmail')->value('value');
+        $configured = $saved ?: env('ADMIN_NOTIFICATION_EMAIL', config('mail.from.address', ''));
+        $recipients = preg_split('/[,;\s]+/', (string) $configured, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn (string $email): string => Str::lower(trim($email)), $recipients),
+            static fn (string $email): bool => (bool) filter_var($email, FILTER_VALIDATE_EMAIL),
+        )));
     }
 }

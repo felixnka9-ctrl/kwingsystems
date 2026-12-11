@@ -28,9 +28,21 @@ class AdminSettingController extends AdminResourceController
     public function updateAll(Request $request)
     {
         $validated = $request->validate([
-            'notificationEmail' => ['required', 'email', 'max:190'],
+            'notificationEmail' => ['required', 'string', 'max:2000'],
             'enableCareersPortal' => ['required', 'boolean'],
         ]);
+
+        $recipients = preg_split('/[,;\s]+/', $validated['notificationEmail'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $recipients = array_values(array_unique(array_map(static fn (string $email): string => strtolower(trim($email)), $recipients)));
+        $invalidRecipients = array_filter($recipients, static fn (string $email): bool => ! filter_var($email, FILTER_VALIDATE_EMAIL));
+
+        if (! $recipients || $invalidRecipients) {
+            return back()->withErrors([
+                'notificationEmail' => 'Enter one or more valid email addresses, separated by commas, semicolons, or spaces.',
+            ])->withInput();
+        }
+
+        $validated['notificationEmail'] = implode(', ', $recipients);
 
         Setting::updateOrCreate(
             ['key' => 'notificationEmail'],

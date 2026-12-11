@@ -54,10 +54,12 @@ export default function Index({ initialSettings }: { initialSettings: SettingsDa
                             <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
                                 <div className="flex items-center gap-3">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D2B896]/15"><Mail className="h-5 w-5 text-[#8A6C45]" /></div>
-                                    <div><h2 className="font-display text-lg font-bold text-[#121A2D]">Email Notification Delivery</h2><p className="mt-0.5 text-xs text-gray-500">Choose where contact and enquiry notifications are delivered.</p></div>
+                                    <div><h2 className="font-display text-lg font-bold text-[#121A2D]">Email Notification Delivery</h2><p className="mt-0.5 text-xs text-gray-500">Forward website enquiries and career notifications to one or more saved addresses.</p></div>
                                 </div>
-                                <label className="block text-xs font-bold uppercase tracking-wide text-gray-700">Notification recipient email
-                                    <input type="email" required value={form.data.notificationEmail} onChange={(event) => form.setData('notificationEmail', event.target.value)} className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-normal normal-case outline-none transition-colors focus:border-[#D2B896]" placeholder="info@example.com" />
+                                <label className="block text-xs font-bold uppercase tracking-wide text-gray-700">Notification recipient emails
+                                    <textarea required rows={3} value={form.data.notificationEmail} onChange={(event) => form.setData('notificationEmail', event.target.value)} className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-normal normal-case outline-none transition-colors focus:border-[#D2B896]" placeholder="info@example.com, projects@example.com" />
+                                    <span className="mt-2 block text-xs font-normal normal-case text-gray-500">Separate multiple addresses with commas, semicolons, or spaces. Each gets the same enquiry email privately.</span>
+                                    {form.errors.notificationEmail && <span className="mt-2 block text-xs font-medium normal-case text-red-600">{form.errors.notificationEmail}</span>}
                                 </label>
                             </div>
 
