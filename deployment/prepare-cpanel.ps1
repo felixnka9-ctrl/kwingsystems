@@ -178,10 +178,19 @@ Assert-FileExists -Path $manifestPath -Description 'Vite build manifest'
 Assert-FileExists -Path (Join-Path $VendorPath 'autoload.php') -Description 'Composer autoloader'
 Assert-FileExists -Path (Join-Path $VendorPath 'composer/installed.json') -Description 'Composer installed package manifest'
 Assert-FileExists -Path (Join-Path $projectRoot 'artisan') -Description 'Laravel artisan entry point'
+Assert-FileExists -Path (Join-Path $projectRoot 'composer.json') -Description 'Laravel Composer application metadata'
+Assert-FileExists -Path (Join-Path $projectRoot 'index.php') -Description 'Root document-root compatibility front controller'
+Assert-FileExists -Path (Join-Path $projectRoot '.htaccess') -Description 'Root document-root compatibility rewrite and protection rules'
 Assert-FileExists -Path (Join-Path $projectRoot 'bootstrap/app.php') -Description 'Laravel application bootstrap'
 Assert-FileExists -Path (Join-Path $publicRoot 'index.php') -Description 'Laravel public front controller'
 Assert-FileExists -Path (Join-Path $publicRoot 'install.php') -Description 'cPanel first-run installer'
 Assert-FileExists -Path (Join-Path $publicRoot '.htaccess') -Description 'Apache public rewrite rules'
+
+$rootHtaccess = Get-Content -LiteralPath (Join-Path $projectRoot '.htaccess') -Raw
+
+if (-not $rootHtaccess.Contains('composer\.(?:json|lock)')) {
+    throw 'The root .htaccess must block HTTP access to composer.json and composer.lock.'
+}
 
 $installed = Get-Content -LiteralPath (Join-Path $VendorPath 'composer/installed.json') -Raw | ConvertFrom-Json
 $developmentPackages = @($installed.'dev-package-names')
@@ -271,8 +280,26 @@ $files.Add([pscustomobject]@{
     ArchivePath = 'artisan'
 })
 
+$files.Add([pscustomobject]@{
+    SourcePath = Join-Path $projectRoot 'composer.json'
+    ArchivePath = 'composer.json'
+})
+
+$files.Add([pscustomobject]@{
+    SourcePath = Join-Path $projectRoot 'index.php'
+    ArchivePath = 'index.php'
+})
+
+$files.Add([pscustomobject]@{
+    SourcePath = Join-Path $projectRoot '.htaccess'
+    ArchivePath = '.htaccess'
+})
+
 $requiredPackagePaths = @(
+	'.htaccess',
+	'index.php',
     'artisan',
+    'composer.json',
     'app/Models/User.php',
     'bootstrap/app.php',
     'database/migrations/0001_01_01_000000_create_users_table.php',
