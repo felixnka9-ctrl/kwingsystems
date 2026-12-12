@@ -18,5 +18,5 @@
     </div></section>
     <section class="card"><h2>Pending before run</h2>@if($pending)<ul>@foreach($pending as $migration)<li>{{ $migration }}</li>@endforeach</ul>@else<p class="ok">No pending migrations were detected before the run.</p>@endif</section>
     <section class="card"><h2>Executed migrations</h2>@if($executed)<ul>@foreach($executed as $migration)<li>{{ $migration }}</li>@endforeach</ul>@else<p>No migration records were available.</p>@endif</section>
-    <section class="card"><h2>Full Artisan output</h2><pre>{{ $output }}</pre>@if($error)<h2 class="fail">Exception details</h2><pre>{{ $error }}</pre>@endif</section>
+    <section class="card"><h2>Run summary</h2><pre>{{ $output }}</pre>@if($error)<h2 class="fail">Exception details</h2><pre>{{ $error }}</pre>@endif</section>
 </main></body></html>

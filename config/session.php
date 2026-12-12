@@ -18,7 +18,8 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // Public pages must remain available if the content database is offline.
+    'driver' => 'file',
 
     /*
     |--------------------------------------------------------------------------

@@ -4,8 +4,9 @@ import CTABand from '../../Components/CTABand';
 import ServiceHeader from '../../Components/ServiceHeader';
 import ServiceItem from '../../Components/ServiceItem';
 import { Service } from '../../types/models';
+import ContentSkeleton from '../../Components/ContentSkeleton';
 
-export default function Services({ services = [] }: { services?: Service[] }) {
+export default function Services({ services = [], servicesAvailable = true }: { services?: Service[]; servicesAvailable?: boolean }) {
     return (
         <PublicLayout>
             <ServiceHeader>
@@ -23,7 +24,7 @@ export default function Services({ services = [] }: { services?: Service[] }) {
 
             <section className="bg-warm-white px-6 py-12 lg:px-12">
                 <div className="mx-auto max-w-[1440px] space-y-0">
-                    {services.map((service, index) => (
+                    {!servicesAvailable ? <ContentSkeleton count={6} className="text-deep-navy" /> : services.map((service, index) => (
                         <ServiceItem key={service.id} service={service} index={index} />
                     ))}
                 </div>

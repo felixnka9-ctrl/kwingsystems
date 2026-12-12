@@ -15,7 +15,8 @@ return [
     |
     */
 
-    'default' => env('CACHE_STORE', 'database'),
+    // Keep request infrastructure independent from the content database.
+    'default' => 'file',
 
     /*
     |--------------------------------------------------------------------------

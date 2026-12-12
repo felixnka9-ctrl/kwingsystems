@@ -5,8 +5,9 @@ import BackButton from '../../Components/BackButton';
 import { getImageUrl } from '../../lib/getImageUrl';
 import { formatInsightMonth } from '../../lib/insights';
 import { Post } from '../../types/models';
+import ContentSkeleton from '../../Components/ContentSkeleton';
 
-export default function Insights({ posts = [] }: { posts: Post[] }) {
+export default function Insights({ posts = [], postsAvailable = true }: { posts: Post[]; postsAvailable?: boolean }) {
     const pillarPost = posts[0];
     const remainingPosts = posts.slice(1);
 
@@ -40,7 +41,7 @@ export default function Insights({ posts = [] }: { posts: Post[] }) {
                         <span className="font-semibold text-gray-800">Insights</span>
                     </nav>
 
-                    {posts.length === 0 ? (
+                    {!postsAvailable ? <ContentSkeleton count={4} className="text-gray-800" /> : posts.length === 0 ? (
                         <div className="rounded-3xl border border-dashed border-gray-300 bg-white/50 p-16 text-center font-light text-lg text-gray-500 shadow-sm">
                             No articles published yet. Check back soon for expert architectural reports.
                         </div>

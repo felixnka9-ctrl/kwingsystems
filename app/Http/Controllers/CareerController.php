@@ -1,13 +1,39 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Enums\JobPostStatus; use App\Models\JobPost; use App\Models\Setting; use App\Support\DbSafe; use Carbon\Carbon; use Inertia\Inertia;
+
+use App\Enums\JobPostStatus;
+use App\Models\JobPost;
+use App\Models\Setting;
+use App\Support\DbSafe;
+use Inertia\Inertia;
+
 class CareerController extends Controller
 {
-    public function index() { $this->ensureEnabled(); $jobs=DbSafe::call(fn()=>JobPost::where('status',JobPostStatus::PUBLISHED)->whereNull('closed_at')->where('expires_at','>=',now())->orderBy('expires_at')->get(),collect()); return Inertia::render('Careers/Index',['jobs'=>$jobs]); }
-    public function show(string $publicId) { $this->ensureEnabled(); $job=DbSafe::call(fn()=>JobPost::where('public_id',$publicId)->where('status',JobPostStatus::PUBLISHED)->firstOrFail(),null); abort_unless($job,404); return Inertia::render('Careers/Show',['job'=>$job]); }
+    public function index()
+    {
+        $enabled = DbSafe::attempt(fn () => Setting::query()->where('key', 'enableCareersPortal')->value('value') === 'true', false);
+        abort_if($enabled['available'] && ! $enabled['value'], 404);
+        $jobs = DbSafe::attempt(fn () => JobPost::where('status', JobPostStatus::PUBLISHED)->whereNull('closed_at')->where('expires_at', '>=', now())->orderBy('expires_at')->get(), collect());
+
+        return Inertia::render('Careers/Index', ['jobs' => $jobs['value'], 'jobsAvailable' => $jobs['available'] && $enabled['available']]);
+    }
+
+    public function show(string $publicId)
+    {
+        $enabled = DbSafe::attempt(fn () => Setting::query()->where('key', 'enableCareersPortal')->value('value') === 'true', false);
+        abort_if($enabled['available'] && ! $enabled['value'], 404);
+        $result = DbSafe::attempt(fn () => JobPost::where('public_id', $publicId)->where('status', JobPostStatus::PUBLISHED)->first(), null);
+        if ($result['available']) {
+            abort_unless($result['value'], 404);
+        }
+
+return Inertia::render('Careers/Show', ['job' => $result['value'], 'dataAvailable' => $result['available'] && $enabled['available']]);
+    }
 
     private function ensureEnabled(): void
     {
-        abort_unless(Setting::query()->where('key', 'enableCareersPortal')->value('value') === 'true', 404);
+        $enabled = DbSafe::attempt(fn () => Setting::query()->where('key', 'enableCareersPortal')->value('value') === 'true', false);
+        abort_if($enabled['available'] && ! $enabled['value'], 404);
     }
 }

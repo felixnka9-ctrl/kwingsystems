@@ -13,30 +13,15 @@ class HomeController extends Controller
 {
     public function index()
     {
+        $projects = DbSafe::attempt(fn () => Project::query()->where('show_on_homepage', true)->orderBy('sort_order')->take(3)->get(), collect());
+        $testimonials = DbSafe::attempt(fn () => Testimonial::query()->where('featured', true)->latest()->get(), collect());
+        $partners = DbSafe::attempt(fn () => Partner::query()->orderBy('sort_order')->orderByDesc('created_at')->get(), collect());
+
         return Inertia::render('Home', [
-            'projects' => DbSafe::call(
-                fn () => Project::query()
-                    ->where('show_on_homepage', true)
-                    ->orderBy('sort_order')
-                    ->take(3)
-                    ->get(),
-                collect(),
-            ),
+            'projects' => $projects['value'], 'projectsAvailable' => $projects['available'],
             'services' => $this->homepageServices(),
-            'testimonials' => DbSafe::call(
-                fn () => Testimonial::query()
-                    ->where('featured', true)
-                    ->latest()
-                    ->get(),
-                collect(),
-            ),
-            'partners' => DbSafe::call(
-                fn () => Partner::query()
-                    ->orderBy('sort_order')
-                    ->orderByDesc('created_at')
-                    ->get(),
-                collect(),
-            ),
+            'testimonials' => $testimonials['value'], 'testimonialsAvailable' => $testimonials['available'],
+            'partners' => $partners['value'], 'partnersAvailable' => $partners['available'],
             'careersEnabled' => DbSafe::call(
                 fn () => Setting::query()
                     ->where('key', 'enableCareersPortal')

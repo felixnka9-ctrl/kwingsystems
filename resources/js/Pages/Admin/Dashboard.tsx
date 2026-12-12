@@ -48,35 +48,36 @@ export default function Dashboard({ stats, traffic }: DashboardProps) {
 
   return (
     <AdminLayout>
-      <div className="flex items-end justify-between gap-4">
+      <div className="mb-8 flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-[#B7976C]">Admin overview</p>
-          <h1 className="mt-2 font-display text-4xl text-[#121A2D]">Good morning.</h1>
-          <p className="mt-2 font-body text-sm text-gray-500">A quick look at your business activity.</p>
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#F7F3ED] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#8A6C45]"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Admin overview</p>
+          <h1 className="mt-4 font-display text-4xl font-semibold text-[#121A2D]">Business overview</h1>
+          <p className="mt-2 font-body text-sm text-slate-500">A clear view of enquiries, active leads, and your portfolio.</p>
         </div>
-        <Link href="/" className="hidden items-center gap-1 text-sm text-[#8A6C45] sm:flex">View website <ArrowUpRight className="h-4 w-4" /></Link>
+        <Link href="/" className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#D2B896] hover:bg-[#FBF8F2]">View website <ArrowUpRight className="h-4 w-4 text-[#8A6C45]" /></Link>
       </div>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, href, note }) => (
-          <Link href={href} key={label} className="group rounded-2xl border border-[#EEE8DF] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          <Link href={href} key={label} className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#D2B896] hover:shadow-lg sm:p-6">
+            <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D2B896] to-transparent opacity-0 transition group-hover:opacity-100" />
             <div className="flex items-center justify-between">
-              <span className="font-body text-sm text-gray-500">{label}</span>
-              <span className="rounded-xl bg-[#F7F3ED] p-2 text-[#9A7950]"><Icon className="h-4 w-4" /></span>
+              <span className="font-body text-sm font-medium text-slate-500">{label}</span>
+              <span className="rounded-xl border border-[#EEE8DF] bg-[#FBF8F2] p-2.5 text-[#9A7950]"><Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /></span>
             </div>
-            <div className="mt-5 font-display text-4xl text-[#121A2D]">{value.toLocaleString()}</div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-gray-400">
+            <div className="mt-6 font-display text-4xl font-semibold tracking-tight text-[#121A2D]">{value.toLocaleString()}</div>
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-400">
               <span>{note}</span><ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" />
             </div>
           </Link>
         ))}
       </div>
 
-      <section className="mt-6 max-w-2xl rounded-2xl border border-[#EEE8DF] bg-white p-5 shadow-sm" aria-labelledby="traffic-title">
+      <section className="mt-5 max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="traffic-title">
         <div className="mb-2 flex items-start justify-between">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[#B7976C]">Audience</p>
-            <h2 id="traffic-title" className="mt-1 font-display text-xl text-[#121A2D]">Website traffic</h2>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#B7976C]">Audience</p>
+            <h2 id="traffic-title" className="mt-1 font-display text-xl font-semibold text-[#121A2D]">Website traffic</h2>
           </div>
           <span className="rounded-full bg-[#F7F3ED] px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#8A6C45]">Last 7 days</span>
         </div>

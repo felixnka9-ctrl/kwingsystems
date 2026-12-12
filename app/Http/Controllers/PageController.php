@@ -10,13 +10,10 @@ class PageController extends Controller
 {
     public function about()
     {
+        $team = DbSafe::attempt(fn () => Team::query()->orderBy('sort_order')->get(), collect());
+
         return Inertia::render('About', [
-            'team' => DbSafe::call(
-                fn () => Team::query()
-                    ->orderBy('sort_order')
-                    ->get(),
-                collect(),
-            ),
+            'team' => $team['value'], 'teamAvailable' => $team['available'],
         ]);
     }
 

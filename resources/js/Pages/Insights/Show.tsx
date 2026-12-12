@@ -9,8 +9,10 @@ import InsightsRelatedPosts from '../../Components/InsightsRelatedPosts';
 import InsightsRenderer from '../../Components/InsightsRenderer';
 import { extractHeadings } from '../../lib/insights';
 import { Post } from '../../types/models';
+import ContentSkeleton from '../../Components/ContentSkeleton';
 
-export default function Show({ post, related = [] }: { post: Post; related?: Post[] }) {
+export default function Show({ post, related = [], dataAvailable = true }: { post: Post | null; related?: Post[]; dataAvailable?: boolean }) {
+    if (!dataAvailable || !post) return <PublicLayout><main className="min-h-screen bg-[#F7F5EF] px-6 py-20"><div className="mx-auto max-w-6xl"><BackButton href="/insights" label="Back to Insights"/><div className="mt-10"><ContentSkeleton count={1} className="text-gray-800" /></div></div></main></PublicLayout>;
     const accentColor = post.accent_color || '#B23A48';
     const headings = extractHeadings(post.content);
     const author = post.author || { id: 0, name: 'Anonymous', avatar: undefined, bio: undefined };

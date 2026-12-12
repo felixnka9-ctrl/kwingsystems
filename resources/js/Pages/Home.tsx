@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Counter from '../Components/Counter';
+import ContentSkeleton from '../Components/ContentSkeleton';
 import NewHeroSection from '../Components/NewHeroSection';
 import TestimonialCarousel from '../Components/TestimonialCarousel';
 import PublicLayout from '../Layouts/PublicLayout';
@@ -20,6 +21,9 @@ type HomeProps = {
     testimonials: Testimonial[];
     partners: Partner[];
     careersEnabled?: boolean;
+    projectsAvailable?: boolean;
+    testimonialsAvailable?: boolean;
+    partnersAvailable?: boolean;
 };
 
 export default function Home({
@@ -28,6 +32,9 @@ export default function Home({
     testimonials = [],
     partners = [],
     careersEnabled = false,
+    projectsAvailable = true,
+    testimonialsAvailable = true,
+    partnersAvailable = true,
 }: HomeProps) {
     return (
         <PublicLayout careersEnabled={careersEnabled}>
@@ -93,7 +100,7 @@ export default function Home({
                     </div>
 
                     <div className="fade-up grid grid-cols-1 gap-6 md:grid-cols-3">
-                        {projects.map((project) => (
+                        {!projectsAvailable ? <ContentSkeleton count={3} className="text-warm-white md:col-span-3" /> : projects.map((project) => (
                             <a key={project.id} href={`/projects/${project.id}`} className="group block">
                                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-charcoal">
                                     <img
@@ -169,7 +176,7 @@ export default function Home({
                 </div>
             </section>
 
-            {testimonials.length > 0 ? (
+            {!testimonialsAvailable ? <section className="bg-deep-navy px-6 py-20"><ContentSkeleton count={1} className="mx-auto max-w-3xl text-white" /></section> : testimonials.length > 0 ? (
                 <TestimonialCarousel testimonials={testimonials} />
             ) : (
                 <section className="overflow-hidden bg-deep-navy px-4 py-12 sm:px-6 sm:py-24 lg:px-12 lg:py-32">
@@ -197,6 +204,7 @@ export default function Home({
                     <p className="mb-3 font-body text-[10px] font-semibold uppercase tracking-[0.12em] text-sand sm:mb-8 sm:text-xs sm:tracking-[0.16em]">Trusted By Industry Leaders &amp; Partners</p>
 
                     <div className="relative w-full overflow-hidden py-1 sm:py-4">
+                        {!partnersAvailable && <ContentSkeleton count={4} className="text-charcoal" />}
                         <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-8 bg-gradient-to-r from-warm-white to-transparent sm:w-20" />
                         <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-8 bg-gradient-to-l from-warm-white to-transparent sm:w-20" />
 

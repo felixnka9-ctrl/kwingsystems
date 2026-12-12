@@ -3,6 +3,7 @@ import BackButton from '../Components/BackButton';
 import Counter from '../Components/Counter';
 import PublicLayout from '../Layouts/PublicLayout';
 import { getImageUrl } from '../lib/getImageUrl';
+import ContentSkeleton from '../Components/ContentSkeleton';
 
 function resolveAboutImage(image: string | null | undefined): string {
     const url = getImageUrl(image);
@@ -14,9 +15,10 @@ function resolveAboutImage(image: string | null | undefined): string {
 
 type AboutProps = {
     team?: TeamMember[];
+    teamAvailable?: boolean;
 };
 
-export default function About({ team = [] }: AboutProps) {
+export default function About({ team = [], teamAvailable = true }: AboutProps) {
     return (
         <PublicLayout>
             <main>
@@ -161,7 +163,7 @@ export default function About({ team = [] }: AboutProps) {
                             <h2 className="mt-2 font-display text-2xl leading-tight text-deep-navy sm:text-4xl">Meet the People Behind the Work</h2>
                         </div>
                         <div className="mt-5 grid grid-cols-2 gap-4 sm:mt-8 lg:grid-cols-4 lg:gap-6">
-                            {team.map((member, index) => (
+                            {!teamAvailable ? <ContentSkeleton count={4} className="text-deep-navy sm:col-span-2 lg:col-span-4" /> : team.map((member, index) => (
                                 <div key={member.id} className="fade-up" style={{ transitionDelay: (index * 0.1) + 's' }}>
                                     <div className="aspect-[4/5] overflow-hidden rounded-xl bg-pale-sand">
                                         {resolveAboutImage(member.image) ? (

@@ -11,52 +11,29 @@ class PostController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Insights/Index', [
-            'posts' => DbSafe::call(
-                fn () => Post::query()
-                    ->with(['author', 'tags'])
-                    ->where('status', PostStatus::PUBLISHED->value)
-                    ->orderByDesc('created_at')
-                    ->get(),
-                collect(),
-            ),
-        ]);
+        $result = DbSafe::attempt(fn () => Post::query()->with(['author', 'tags'])->where('status', PostStatus::PUBLISHED->value)->orderByDesc('created_at')->get(), collect());
+
+        return Inertia::render('Insights/Index', ['posts' => $result['value'], 'postsAvailable' => $result['available']]);
     }
 
     public function show(string $slug)
     {
-        $post = Post::query()
-            ->with(['author', 'tags'])
-            ->where('slug', $slug)
-            ->where('status', PostStatus::PUBLISHED->value)
-            ->firstOrFail();
+        $result = DbSafe::attempt(function () use ($slug) {
+            $post = Post::query()->with(['author', 'tags'])->where('slug', $slug)->where('status', PostStatus::PUBLISHED->value)->first();
+            if (! $post) {
+                return null;
+            }
+            $related = Post::query()->with(['author', 'tags'])->where('status', PostStatus::PUBLISHED->value)->whereKeyNot($post->getKey())->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $post->tags->pluck('id')))->take(3)->get();
+            if ($related->count() < 3) {
+                $related = $related->concat(Post::query()->with(['author', 'tags'])->where('status', PostStatus::PUBLISHED->value)->whereNotIn('id', [$post->getKey(), ...$related->pluck('id')->all()])->latest('created_at')->take(3 - $related->count())->get());
+            }
 
-        $tagIds = $post->tags->pluck('id');
-        $related = Post::query()
-            ->with(['author', 'tags'])
-            ->where('status', PostStatus::PUBLISHED->value)
-            ->whereKeyNot($post->getKey())
-            ->when($tagIds->isNotEmpty(), fn ($query) => $query->whereHas(
-                'tags',
-                fn ($tagQuery) => $tagQuery->whereIn('tags.id', $tagIds),
-            ))
-            ->take(3)
-            ->get();
-
-        if ($related->count() < 3) {
-            $fallback = Post::query()
-                ->with(['author', 'tags'])
-                ->where('status', PostStatus::PUBLISHED->value)
-                ->whereNotIn('id', [$post->getKey(), ...$related->pluck('id')->all()])
-                ->latest('created_at')
-                ->take(3 - $related->count())
-                ->get();
-            $related = $related->concat($fallback);
+            return ['post' => $post, 'related' => $related->values()];
+        }, null);
+        if ($result['available']) {
+            abort_unless($result['value'], 404);
         }
 
-        return Inertia::render('Insights/Show', [
-            'post' => $post,
-            'related' => $related->values(),
-        ]);
+        return Inertia::render('Insights/Show', ['post' => $result['value']['post'] ?? null, 'related' => $result['value']['related'] ?? [], 'dataAvailable' => $result['available']]);
     }
 }

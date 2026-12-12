@@ -10,20 +10,18 @@ class ProjectController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Projects/Index', [
-            'projects' => DbSafe::call(
-                fn () => Project::query()
-                    ->orderBy('sort_order')
-                    ->get(),
-                collect(),
-            ),
-        ]);
+        $result = DbSafe::attempt(fn () => Project::query()->orderBy('sort_order')->get(), collect());
+
+        return Inertia::render('Projects/Index', ['projects' => $result['value'], 'projectsAvailable' => $result['available']]);
     }
 
-    public function show(Project $project)
+    public function show(string $project)
     {
-        return Inertia::render('Projects/Show', [
-            'project' => $project,
-        ]);
+        $result = DbSafe::attempt(fn () => Project::query()->whereKey($project)->first(), null);
+        if ($result['available']) {
+            abort_unless($result['value'], 404);
+        }
+
+        return Inertia::render('Projects/Show', ['project' => $result['value'], 'dataAvailable' => $result['available']]);
     }
 }

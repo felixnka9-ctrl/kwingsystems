@@ -2,8 +2,9 @@ import { Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { getImageUrl } from '../lib/getImageUrl';
 import { Project } from '../types/models';
+import ContentSkeleton from './ContentSkeleton';
 
-export default function ProjectsFilter({ projects = [] }: { projects?: Project[] }) {
+export default function ProjectsFilter({ projects = [], available = true }: { projects?: Project[]; available?: boolean }) {
     const [activeCategory, setActiveCategory] = useState('All');
 
     const categories = useMemo(() => {
@@ -37,7 +38,7 @@ export default function ProjectsFilter({ projects = [] }: { projects?: Project[]
 
             <section className="min-h-[50vh] bg-warm-white px-6 py-12 lg:px-12">
                 <div className="mx-auto max-w-[1440px]">
-                    {filteredProjects.length === 0 ? (
+                    {!available ? <ContentSkeleton count={6} /> : filteredProjects.length === 0 ? (
                         <div className="py-20 text-center">
                             <p className="font-body text-lg text-gray-500">No projects match your selected filters.</p>
                             <button

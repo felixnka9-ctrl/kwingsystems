@@ -61,6 +61,87 @@
   }
 }
 
+@layer components {
+  .admin-content :is(h1, h2) {
+    font-family: var(--font-body), ui-sans-serif, sans-serif;
+    font-weight: 650;
+    color: #111827;
+  }
+
+  .admin-content h1 {
+    font-size: clamp(1.8rem, 3vw, 2.35rem);
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+
+  .admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+    border-color: #dbe2ec;
+    border-radius: 0.75rem;
+    background-color: #fff;
+    color: #1e293b;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .admin-content :is(input, select, textarea):focus {
+    border-color: #a98a62;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgb(210 184 150 / 24%);
+  }
+
+  .admin-content :is(button, a) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .admin-content button {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+
+  .admin-content button:disabled {
+    cursor: not-allowed;
+  }
+
+  .admin-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .admin-content table thead th {
+    background-color: #f7f8fb;
+    color: #64748b;
+    font-size: 0.65rem;
+    letter-spacing: 0.11em;
+  }
+
+  .admin-content table tbody tr {
+    transition: background-color 140ms ease;
+  }
+
+  .admin-content table tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  .admin-content .rounded-2xl.bg-white {
+    border: 1px solid #e7ebf1;
+    box-shadow: 0 2px 8px rgb(15 23 42 / 4%), 0 12px 28px rgb(15 23 42 / 2%);
+  }
+
+  .auth-card :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    border-color: #dbe2ec;
+    color: #1e293b;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+
+  .auth-card :is(input, select, textarea):focus {
+    border-color: #a98a62;
+    outline: 0;
+    box-shadow: 0 0 0 4px rgb(210 184 150 / 22%);
+  }
+
+  .auth-card input[type='checkbox'] {
+    accent-color: #80613d;
+  }
+}
+
 /* Animations */
 .fade-up {
   opacity: 0;

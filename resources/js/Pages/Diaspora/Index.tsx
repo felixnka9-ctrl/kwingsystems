@@ -1,6 +1,7 @@
 import { Link } from "@inertiajs/react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import ScrollReveal from "../../Components/ScrollReveal";
+import ContentSkeleton from "../../Components/ContentSkeleton";
 import BackButton from "../../Components/BackButton";
 import CTABand from "../../Components/CTABand";
 import RemoteProcessScrollStepper from "../../Components/RemoteProcessScrollStepper";
@@ -212,7 +213,7 @@ function FaqRow({ index, item, isOpen, onToggle }: { index: number; item: (typeo
   );
 }
 
-export default function DiasporaClient({ residentialProjects }: { residentialProjects: Project[] }) {
+export default function DiasporaClient({ residentialProjects, projectsAvailable = true }: { residentialProjects: Project[]; projectsAvailable?: boolean }) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [bedrooms, setBedrooms] = useState<keyof typeof buildEstimates>(3);
   const [finish, setFinish] = useState<"standard" | "premium" | "luxury">("standard");
@@ -562,7 +563,7 @@ export default function DiasporaClient({ residentialProjects }: { residentialPro
           </ScrollReveal>
 
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {residentialProjects.length > 0 ? (
+            {!projectsAvailable ? <ContentSkeleton count={3} className="text-deep-navy sm:col-span-2 lg:col-span-3" /> : residentialProjects.length > 0 ? (
               residentialProjects.map((p) => (
                 <div
                   key={p.id}

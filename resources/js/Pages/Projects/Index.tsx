@@ -3,7 +3,7 @@ import BackButton from '../../Components/BackButton';
 import ProjectsFilter from '../../Components/ProjectsFilter';
 import { Project } from '../../types/models';
 
-export default function Projects({ projects = [] }: { projects: Project[] }) {
+export default function Projects({ projects = [], projectsAvailable = true }: { projects: Project[]; projectsAvailable?: boolean }) {
     return (
         <PublicLayout>
             <main>
@@ -23,7 +23,7 @@ export default function Projects({ projects = [] }: { projects: Project[] }) {
                     </div>
                 </section>
 
-                <ProjectsFilter projects={projects} />
+                <ProjectsFilter projects={projects} available={projectsAvailable} />
             </main>
         </PublicLayout>
     );

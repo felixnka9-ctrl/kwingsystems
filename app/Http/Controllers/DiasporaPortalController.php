@@ -7,6 +7,7 @@ use App\Models\DiasporaProject;
 use App\Models\Project;
 use App\Services\ContactSubmissionService;
 use App\Services\DiasporaProjectPresenter;
+use App\Support\DbSafe;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -14,32 +15,34 @@ class DiasporaPortalController extends Controller
 {
     public function index()
     {
-        $projects = Project::query()
-            ->whereRaw('LOWER(category) LIKE ?', ['%residential%'])
-            ->orderBy('sort_order')
-            ->take(3)
-            ->get();
-
-        if ($projects->count() < 3) {
-            $additional = Project::query()
-                ->whereNotIn('id', $projects->pluck('id'))
+        $result = DbSafe::attempt(function () {
+            $projects = Project::query()
+                ->whereRaw('LOWER(category) LIKE ?', ['%residential%'])
                 ->orderBy('sort_order')
-                ->take(3 - $projects->count())
+                ->take(3)
                 ->get();
 
-            $projects = $projects->concat($additional);
-        }
+            if ($projects->count() < 3) {
+                $additional = Project::query()
+                    ->whereNotIn('id', $projects->pluck('id'))
+                    ->orderBy('sort_order')
+                    ->take(3 - $projects->count())
+                    ->get();
 
-        return Inertia::render('Diaspora/Index', [
-            'residentialProjects' => $projects->map(fn (Project $project): array => [
+                $projects = $projects->concat($additional);
+            }
+
+            return $projects->map(fn (Project $project): array => [
                 'id' => (string) $project->id,
                 'title' => $project->title,
                 'category' => $project->category,
                 'location' => $project->location,
                 'image' => $project->image,
                 'description' => $project->description,
-            ])->values()->all(),
-        ]);
+            ])->values()->all();
+        }, []);
+
+        return Inertia::render('Diaspora/Index', ['residentialProjects' => $result['value'], 'projectsAvailable' => $result['available']]);
     }
 
     public function verify(Request $request)

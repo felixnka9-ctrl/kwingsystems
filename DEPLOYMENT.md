@@ -1,107 +1,95 @@
-# Kwing Systems Laravel deployment
+# cPanel deployment
 
-This project is the Laravel + Inertia React + MySQL migration of the original Kwing Systems application. The original Next.js project at `C:\projects\kwings` remains a read-only reference.
+This application uses Laravel 13, Inertia 2, React 19, and Vite 8. Laravel handles the routes and server-side page props; React pages are built into `public/build/`. The cPanel package includes those prebuilt assets and a production-only `vendor/` directory, so the server needs PHP but not Node.js, npm, or Composer.
 
-## Local Laragon verification
+## Build and package locally
 
-1. Start Apache and MySQL in Laragon.
-2. Confirm MySQL is listening on `127.0.0.1:3306`.
-3. Create the empty database if required:
+Run these commands from the project folder in Windows PowerShell. The PowerShell packaging script only creates and validates a ZIP; it does not install dependencies, compile assets, run Composer, or run migrations.
 
-   ```sql
-   CREATE DATABASE IF NOT EXISTS kwings CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-
-4. Copy `.env.example` to `.env` and set the local application key and database values.
-5. Install PHP dependencies:
-
-   ```bash
-   composer install
-   ```
-
-6. Install/build the React frontend:
-
-   ```bash
-   npm install
-   npm run build
-   ```
-
-7. Start the application with Laragon’s virtual host or:
-
-   ```bash
-   php artisan serve
-   ```
-
-8. Open the protected migration runner in a browser:
-
-   ```text
-   http://kwings-php.test/system/run-migrations?token=kwings-migrate-2026
-   ```
-
-   The page displays the connection, database, pending migrations, executed migrations, execution time, full Artisan output, and any exception stack trace. Do not run `php artisan migrate` separately when validating the browser workflow.
-
-9. After the schema exists, seed the initial administrator if needed:
-
-   ```bash
-   php artisan db:seed
-   ```
-
-   Change the seeded password immediately. The default seed account is `admin@kwingsystems.com` with the temporary password `change-this-password`.
-
-## Importing the PostgreSQL export
-
-Export the source Prisma data as a JSON object keyed by model/table name, then run:
-
-```bash
-php artisan app:import-postgres-json storage/app/postgres-export.json
+```powershell
+Set-Location C:\projects\kwings-php
+npm ci
+npm run build
+composer install --no-dev --optimize-autoloader
+$packagePath = Join-Path $env:TEMP 'kwings-cpanel.zip'
+.\deployment\prepare-cpanel.ps1 -OutputPath $packagePath
 ```
 
-The importer converts Prisma camelCase fields to Laravel snake_case fields, keeps UUIDs, converts JSON/array values, imports posts and tags, and preserves relationships represented by foreign keys. Run it only after the migrations have been applied.
+The Composer command prepares the local `vendor/` folder with production packages only. Run it locally when `vendor/autoload.php` is missing or when the current vendor tree contains development dependencies. The packaging script checks that condition and stops with an instruction instead of including test and development packages.
 
-## cPanel Git deployment without terminal access
+Save the one-time setup key printed by the packaging script in a password manager. The ZIP contains only its SHA-256 hash at `deployment/setup-key.sha256`; it does not contain the key itself. Choose a new ZIP output filename for each run because the script will not overwrite an existing archive.
 
-1. Build the release locally:
+The script checks `public/build/manifest.json`, every file and manifest entry it references, Laravel's entry points, and `vendor/autoload.php`. It then checks the finished ZIP for required paths, local `.env` files, development folders, cache/session/log files, and common secret files. It never adds the build output to the project root or changes `.gitignore`; the Vite build remains under `public/build/` and is tracked by Git.
 
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   npm install
-   npm run build
-   ```
+## Create the cPanel account resources
 
-2. Commit the tracked `vendor/` and `public/build/` directories because this project is configured for a zero-terminal cPanel deployment.
-3. Push the repository to GitHub.
-4. In cPanel Git Version Control, clone or pull the repository into a directory outside the public document root.
-5. Point the domain document root at the repository’s `public` directory.
-6. Create the production `.env` manually. Never commit `.env` or production credentials.
-7. Set:
+1. In cPanel, create a MySQL database and user, then assign that user all privileges for the database. Use the complete prefixed database and username shown by cPanel.
+2. Enable PHP 8.3 or newer and `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `curl`, and `tokenizer` in cPanel's PHP Selector.
+3. Enable HTTPS for the domain before submitting installer credentials.
+4. Make sure the account owner can write to the Laravel application folder, `storage/`, and `bootstrap/cache/`.
 
-   ```env
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://your-domain.example
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=your_cpanel_database
-   DB_USERNAME=your_cpanel_user
-   DB_PASSWORD=your_cpanel_password
-   MIGRATION_SECRET_TOKEN=use-a-long-production-only-token
-   ```
+## Preferred layout: domain points to Laravel `public/`
 
-8. Ensure `storage/` and `bootstrap/cache/` are writable by the web server.
-9. Configure R2 with `AWS_ENDPOINT`, `AWS_URL`, `AWS_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` if cloud storage is enabled.
-10. Open the production migration runner once:
+Upload the ZIP to a private folder outside `public_html`, for example `/home/CPANEL_USERNAME/kwings-app/`, and extract it there. The package folders go in these exact locations:
 
-    ```text
-    https://your-domain.example/system/run-migrations?token=use-a-long-production-only-token
-    ```
+| Package path | Extracted location | Public over HTTP? |
+| --- | --- | --- |
+| `app/`, `bootstrap/`, `config/`, `database/`, `resources/`, `routes/`, `vendor/`, `artisan` | `/home/CPANEL_USERNAME/kwings-app/` | No |
+| `storage/` | `/home/CPANEL_USERNAME/kwings-app/storage/` | No |
+| `deployment/setup-key.sha256` | `/home/CPANEL_USERNAME/kwings-app/deployment/` | No |
+| `public/index.php`, `public/.htaccess`, `public/install.php`, `public/build/`, `public/assets/`, and the remaining `public/` contents | `/home/CPANEL_USERNAME/kwings-app/public/` | Yes |
 
-11. Save the migration result page or its logs as the deployment record, then remove or restrict the route if your operational policy requires it.
+In cPanel **Domains**, set the domain's document root to:
 
-## cPanel web server notes
+```text
+/home/CPANEL_USERNAME/kwings-app/public
+```
 
-- Use PHP 8.3 or newer with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `curl`, and `tokenizer` enabled.
-- Keep `APP_DEBUG=false` in production.
-- Use cPanel SMTP, Resend, or the configured failover mail transport.
-- If a queue worker is unavailable, use the log or synchronous queue configuration for critical notifications.
-- Confirm the domain resolves to the cPanel document root and that `public/build/manifest.json` exists after every frontend release.
+Do not point the domain at `kwings-app/`. The Laravel source, `.env`, `vendor/`, `storage/`, and setup-key hash must stay outside the web root.
+
+## If the host requires `public_html`
+
+Keep the complete extracted application in `/home/CPANEL_USERNAME/kwings-app/`, beside `public_html`, not inside it. In File Manager, enable **Show Hidden Files**, then copy only the contents of:
+
+```text
+/home/CPANEL_USERNAME/kwings-app/public/
+```
+
+into:
+
+```text
+/home/CPANEL_USERNAME/public_html/
+```
+
+`public_html/` must contain the public files such as `index.php`, `.htaccess`, `install.php`, `build/`, and `assets/`. Do not copy `app/`, `vendor/`, `.env`, `storage/`, or any other application source into `public_html`. The included front controller and installer resolve the private sibling folder named `kwings-app`.
+
+## Run first-time setup
+
+1. Open `https://YOUR_DOMAIN/install.php`.
+2. Paste the one-time setup key printed during packaging.
+3. Enter the HTTPS site URL, cPanel MySQL host/port/database/user/password, and the name, email, and password for the first administrator.
+4. Submit once and review the stage-by-stage result. The installer checks the database connection and requires an empty database, creates a production `.env` only when no `.env` exists, runs Laravel migrations, and creates a `SUPERADMIN` account. It never calls the application seeder.
+5. After success, sign in at `https://YOUR_DOMAIN/login`. The installer removes the setup-key hash and writes an installed lock. Reopening the installer reports that setup is complete; it will not replace `.env` or change the database.
+
+The installer accepts credentials only over HTTPS and uses a CSRF token. If migrations stop partway through, the setup key remains valid for retry and the existing `.env` is reused unchanged. To correct database settings after that point, edit the private `.env` in File Manager, preserve the existing `APP_KEY`, then retry with the same setup key. Error messages never print database credentials or exception traces.
+
+The installer attempts to create `public/storage` for public uploads. If cPanel blocks PHP symlinks, create a link from the public web root's `storage` path to the private app's `storage/app/public` folder, or use the host's supported symlink feature. Keep all other `storage/` data private.
+
+The generated production environment defaults mail to Laravel's `log` mailer so setup does not send mail with placeholder settings. To enable email, edit the private `.env` with the cPanel SMTP values and use `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`. Never put these values in `public_html`.
+
+## Future releases
+
+1. Back up the database and the private `storage/` folder before each update.
+2. Repeat the local build and packaging commands with a new ZIP filename.
+3. Upload and extract the ZIP to a temporary private folder outside `public_html`.
+4. Copy the updated application code, `vendor/`, `public/` files (including the new `public/build/manifest.json` and assets), `resources/views/`, `routes/`, and migrations into the existing private app folder. In the `public_html` layout, copy the updated `public/` contents into `public_html/` as well.
+5. Preserve the live `.env`, all existing `storage/` contents and uploads, `public/storage`, and generated files under `bootstrap/cache/`. Do not copy the new `deployment/` directory over the live one. Do not delete old hashed build assets during an update; the new manifest switches the app to the new assets.
+6. Keep the same domain document root. Confirm the site and `/login` load after the update.
+
+The installer is only for a fresh deployment or a retry of an interrupted first install. It will not replace an existing `.env` during future releases. Releases that add database migrations need those migrations applied through the hosting account's approved database operations before relying on the new schema.
+
+## Deployment contents and private data
+
+The ZIP contains Laravel source, production `vendor/`, migration files, server-rendered Inertia views, public images and static files, and the existing Vite build in `public/build/`. It excludes `.env*`, `node_modules/`, `.git/`, tests, local database files, logs, session/cache/view output, uploaded `storage/` contents, development seeders/factories, and Composer development dependencies.
+
+Keep the production `.env`, database, and private `storage/` backups outside Git and outside the public document root. This project intentionally tracks `public/build/` for deployment packaging.

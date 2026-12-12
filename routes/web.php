@@ -5,8 +5,8 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDiasporaProjectController;
 use App\Http\Controllers\Admin\AdminDiasporaUpdateController;
 use App\Http\Controllers\Admin\AdminEnquiryController;
-use App\Http\Controllers\Admin\AdminLeadController;
 use App\Http\Controllers\Admin\AdminJobApplicationController;
+use App\Http\Controllers\Admin\AdminLeadController;
 use App\Http\Controllers\Admin\AdminPartnerController;
 use App\Http\Controllers\Admin\AdminPostController;
 use App\Http\Controllers\Admin\AdminProjectController;
@@ -30,7 +30,10 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SystemMigrationController;
 use App\Http\Controllers\TeamController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/media/db/{id}', [MediaController::class, 'database'])->name('media.database');
 Route::get('/media/model/{type}/{id}', [MediaController::class, 'model'])->name('media.model');
@@ -61,9 +64,9 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 
 Route::get('/system/run-migrations', [SystemMigrationController::class, 'run'])
     ->withoutMiddleware([
-        \Illuminate\Session\Middleware\StartSession::class,
-        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
     ])
     ->name('system.migrations');
 
@@ -112,6 +115,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:SUPERADMIN,ADMIN')->group(function () {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+            Route::post('/users/{user}/invite', [AdminUserController::class, 'resendInvitation'])->name('users.invite');
             Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
             Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         });
