@@ -12,8 +12,8 @@ export default function Show({ message, lead }: any) {
   };
 
   return <AdminLayout>
-    <Link href="/admin/messages" className="inline-flex items-center gap-2 text-sm text-[#8A6C45]"><ArrowLeft className="h-4 w-4"/>All messages</Link>
-    <div className="mb-7 mt-5"><p className="font-mono text-xs uppercase tracking-widest text-[#B7976C]">Admin / Message</p><h1 className="mt-2 font-display text-4xl text-[#121A2D]">{message.name}</h1><p className="mt-2 text-sm text-gray-500">{message.email || 'No email'}{message.phone ? ` · ${message.phone}` : ''} · {message.project_type}</p>{lead&&<Link href={`/admin/leads/${lead.id}`} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#F7F3ED] px-3 py-1.5 text-xs font-medium text-[#8A6C45]"><UserRound className="h-3.5 w-3.5"/>View linked lead</Link>}</div>
+    <Link href="/admin/messages" className="inline-flex items-center gap-2 text-sm text-[#8A6C45]"><ArrowLeft className="h-4 w-4"/>All inquiries</Link>
+    <div className="mb-7 mt-5"><p className="font-mono text-xs uppercase tracking-widest text-[#B7976C]">Business / Inquiry</p><h1 className="mt-2 font-display text-4xl text-[#121A2D]">{message.name}</h1><p className="mt-2 text-sm text-gray-500">{message.email || 'No email'}{message.phone ? ` · ${message.phone}` : ''} · {message.project_type}</p>{lead&&<Link href={`/admin/leads/${lead.id}`} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#F7F3ED] px-3 py-1.5 text-xs font-medium text-[#8A6C45]"><UserRound className="h-3.5 w-3.5"/>View linked lead</Link>}</div>
     {flash?.success&&<p className="mb-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{flash.success}</p>}
     <div className="grid gap-7 lg:grid-cols-[1fr_360px]">
       <div className="space-y-5">

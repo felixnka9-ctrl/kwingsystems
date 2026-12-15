@@ -12,14 +12,16 @@ use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AdminEnquiryController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $filter = $request->string('filter')->toString();
         $messages = Enquiry::with(['replies', 'lead'])
             ->when($filter === 'unread', fn ($query) => $query->where('read', false))
+            ->when($filter === 'unreplied', fn ($query) => $query->where('replied', false))
             ->when($filter === 'replied', fn ($query) => $query->where('replied', true))
             ->latest('created_at')
             ->paginate(20)

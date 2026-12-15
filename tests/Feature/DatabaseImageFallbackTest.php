@@ -11,7 +11,6 @@ use App\Models\Service;
 use App\Models\StoredMedia;
 use App\Models\Team;
 use App\Models\User;
-use App\Services\FileUploadService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
@@ -65,6 +64,38 @@ class DatabaseImageFallbackTest extends TestCase
         $served->assertOk();
         $served->assertHeader('Content-Type', 'image/png');
         $this->assertNotEmpty($served->getContent());
+    }
+
+    public function test_upload_saves_a_database_copy_and_cloudflare_backup_when_r2_succeeds(): void
+    {
+        $this->actingAsAdmin();
+        Config::set('filesystems.disks.r2.key', 'test-key');
+        Config::set('filesystems.disks.r2.secret', 'test-secret');
+        Config::set('filesystems.disks.r2.bucket', 'test-bucket');
+        Config::set('filesystems.disks.r2.endpoint', 'https://account.r2.example');
+        Config::set('filesystems.disks.r2.url', 'https://cdn.example.com');
+        Storage::fake('r2');
+
+        $response = $this->postJson('/admin/media-upload', [
+            'folder' => 'projects',
+            'file' => UploadedFile::fake()->image('project.png', 40, 40),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('storage', 'r2');
+
+        $media = StoredMedia::query()->findOrFail($response->json('media_id'));
+
+        $this->assertNotEmpty($media->data);
+        $this->assertSame(strlen($media->data), $media->size);
+        $this->assertSame($response->json('url'), $media->backup_url);
+        $this->assertStringStartsWith('/media/db/', $response->json('database_url'));
+        $this->assertTrue(Storage::disk('r2')->exists($response->json('path')));
+
+        $this->get($response->json('database_url'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertContent($media->data);
     }
 
     public function test_models_store_binary_fallback_when_r2_fails_and_prefer_url_when_present(): void

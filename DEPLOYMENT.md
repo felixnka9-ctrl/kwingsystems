@@ -11,9 +11,10 @@ Set-Location C:\projects\kwings-php
 npm ci
 npm run build
 composer install --no-dev --optimize-autoloader
-$packagePath = Join-Path $env:TEMP 'kwings-cpanel.zip'
-.\deployment\prepare-cpanel.ps1 -OutputPath $packagePath
+.\deployment\prepare-cpanel.ps1
 ```
+
+With no `-OutputPath`, the script saves a timestamped ZIP such as `deployment/kwings-cpanel-20261212-221500.zip` in the project's `deployment/` folder. Each run uses a new filename and does not overwrite an earlier package.
 
 The Composer command prepares the local `vendor/` folder with production packages only. Run it locally when `vendor/autoload.php` is missing or when the current vendor tree contains development dependencies. The packaging script checks that condition and stops with an instruction instead of including test and development packages.
 
@@ -34,7 +35,7 @@ Upload the ZIP to a private folder outside `public_html`, for example `/home/CPA
 
 | Package path | Extracted location | Public over HTTP? |
 | --- | --- | --- |
-| `app/`, `bootstrap/`, `config/`, `database/`, `resources/`, `routes/`, `vendor/`, `artisan` | `/home/CPANEL_USERNAME/kwings-app/` | No |
+| `app/`, `bootstrap/`, `config/`, `database/`, `resources/`, `routes/`, `vendor/`, `artisan`, `composer.json` | `/home/CPANEL_USERNAME/kwings-app/` | No |
 | `storage/` | `/home/CPANEL_USERNAME/kwings-app/storage/` | No |
 | `deployment/setup-key.sha256` | `/home/CPANEL_USERNAME/kwings-app/deployment/` | No |
 | `public/index.php`, `public/.htaccess`, `public/install.php`, `public/build/`, `public/assets/`, and the remaining `public/` contents | `/home/CPANEL_USERNAME/kwings-app/public/` | Yes |
@@ -46,6 +47,12 @@ In cPanel **Domains**, set the domain's document root to:
 ```
 
 Do not point the domain at `kwings-app/`. The Laravel source, `.env`, `vendor/`, `storage/`, and setup-key hash must stay outside the web root.
+
+## Compatibility layout: the domain is fixed to the project root
+
+Some cPanel hosts do not let you change a domain's document root from the account's project folder. The package also includes a root `index.php`, root `.htaccess`, and the Composer application metadata Laravel needs at runtime for that case. Extract the ZIP into the domain's document root only when cPanel cannot point the domain at `public/`. The root rules disable directory listings, send Laravel requests through `public/index.php`, serve existing files from `public/` (including `public/build/`), and block web access to Laravel source folders, configuration files, and `composer.json`. An unfinished first install redirects to `/install.php`.
+
+This compatibility layout keeps the React build in the nested `public/build/` directory; it does not copy or flatten the build into the Laravel source root. The source folders physically remain under the document root, so the `public/` document-root layout above is still preferable. After extracting the ZIP, verify that visiting the domain opens the installer and that requesting `/app/`, `/vendor/`, or `/.env` is denied. Do not manually open `/public/`; the root rules redirect it to the correct public URL.
 
 ## If the host requires `public_html`
 
@@ -71,7 +78,7 @@ into:
 4. Submit once and review the stage-by-stage result. The installer checks the database connection and requires an empty database, creates a production `.env` only when no `.env` exists, runs Laravel migrations, and creates a `SUPERADMIN` account. It never calls the application seeder.
 5. After success, sign in at `https://YOUR_DOMAIN/login`. The installer removes the setup-key hash and writes an installed lock. Reopening the installer reports that setup is complete; it will not replace `.env` or change the database.
 
-The installer accepts credentials only over HTTPS and uses a CSRF token. If migrations stop partway through, the setup key remains valid for retry and the existing `.env` is reused unchanged. To correct database settings after that point, edit the private `.env` in File Manager, preserve the existing `APP_KEY`, then retry with the same setup key. Error messages never print database credentials or exception traces.
+The installer accepts credentials only over HTTPS and uses a CSRF token. If setup stops partway through, return to `/install.php` and enter the database details again with the same setup key. The installer tests the connection and, only when it can verify that the incomplete setup created `.env`, updates its five `DB_*` settings while preserving `APP_KEY` and every other setting. It never changes an existing production `.env`; when ownership cannot be verified, update the private `.env` in File Manager and retry. The error report includes the failing setup stage and sanitized PHP, PDO/SQLSTATE, or migration output. It redacts submitted passwords and account identifiers and does not show stack traces.
 
 The installer attempts to create `public/storage` for public uploads. If cPanel blocks PHP symlinks, create a link from the public web root's `storage` path to the private app's `storage/app/public` folder, or use the host's supported symlink feature. Keep all other `storage/` data private.
 

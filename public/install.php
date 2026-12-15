@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
@@ -113,12 +114,249 @@ function cpanelInstallerEnvironmentContents(
     return implode("\n", $lines)."\n";
 }
 
+function cpanelInstallerIsInstallerEnvironment(string $projectRoot): bool
+{
+    $environmentPath = $projectRoot.'/.env';
+    $inProgressPath = $projectRoot.'/.cpanel-installing';
+    $ownershipPath = $projectRoot.'/.cpanel-installing-env.sha256';
+    $contents = @file_get_contents($environmentPath);
+
+    if (! is_file($inProgressPath) || $contents === false) {
+        return false;
+    }
+
+    $currentHash = hash('sha256', $contents);
+
+    if (is_file($ownershipPath)) {
+        $ownershipData = json_decode((string) @file_get_contents($ownershipPath), true);
+
+        if (! is_array($ownershipData) || ! isset($ownershipData['hashes']) || ! is_array($ownershipData['hashes'])) {
+            return false;
+        }
+
+        foreach ($ownershipData['hashes'] as $knownHash) {
+            if (is_string($knownHash) && preg_match('/^[a-f0-9]{64}$/', $knownHash) && hash_equals($knownHash, $currentHash)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    return cpanelInstallerMatchesLegacyGeneratedEnvironment($contents);
+}
+
+function cpanelInstallerMatchesLegacyGeneratedEnvironment(string $contents): bool
+{
+    $expectedContents = cpanelInstallerEnvironmentContents(
+        'https://example.com',
+        'base64:'.str_repeat('A', 44),
+        'localhost',
+        '3306',
+        'example_database',
+        'example_user',
+        'example_password',
+    );
+    preg_match_all('/^([A-Z_]+)=/m', $expectedContents, $expectedMatches);
+    preg_match_all('/^([A-Z_]+)=/m', $contents, $actualMatches);
+
+    if ($expectedMatches[1] !== $actualMatches[1]) {
+        return false;
+    }
+
+    $expectedValues = [
+        'APP_NAME' => 'Kwing Systems',
+        'APP_ENV' => 'production',
+        'APP_DEBUG' => 'false',
+        'APP_LOCALE' => 'en',
+        'APP_FALLBACK_LOCALE' => 'en',
+        'APP_FAKER_LOCALE' => 'en_US',
+        'APP_MAINTENANCE_DRIVER' => 'file',
+        'BCRYPT_ROUNDS' => '12',
+        'LOG_CHANNEL' => 'stack',
+        'LOG_STACK' => 'single',
+        'LOG_LEVEL' => 'error',
+        'DB_CONNECTION' => 'mysql',
+        'SESSION_DRIVER' => 'file',
+        'SESSION_LIFETIME' => '120',
+        'SESSION_ENCRYPT' => 'false',
+        'SESSION_PATH' => '/',
+        'SESSION_SECURE_COOKIE' => 'true',
+        'SESSION_HTTP_ONLY' => 'true',
+        'SESSION_SAME_SITE' => 'lax',
+        'BROADCAST_CONNECTION' => 'log',
+        'FILESYSTEM_DISK' => 'public',
+        'QUEUE_CONNECTION' => 'sync',
+        'CACHE_STORE' => 'file',
+        'MAIL_MAILER' => 'log',
+        'MAIL_FROM_ADDRESS' => 'hello@example.com',
+        'MAIL_FROM_NAME' => 'Kwing Systems',
+    ];
+
+    foreach ($expectedValues as $key => $value) {
+        if (! preg_match('/^'.preg_quote($key, '/').'="'.preg_quote($value, '/').'"$/m', $contents)) {
+            return false;
+        }
+    }
+
+    return preg_match('/^APP_KEY="base64:[A-Za-z0-9+\/=]{40,}"$/m', $contents) === 1
+        && preg_match('/^APP_URL="https:\/\/.+"$/m', $contents) === 1;
+}
+
+function cpanelInstallerWriteEnvironmentOwnership(string $projectRoot, array $hashes): bool
+{
+    $ownershipPath = $projectRoot.'/.cpanel-installing-env.sha256';
+    $temporaryPath = $projectRoot.'/.cpanel-installing-env-'.bin2hex(random_bytes(8)).'.tmp';
+    $contents = json_encode(['hashes' => array_values(array_unique($hashes))], JSON_THROW_ON_ERROR)."\n";
+    $handle = @fopen($temporaryPath, 'x');
+
+    if ($handle === false) {
+        return false;
+    }
+
+    $bytesWritten = fwrite($handle, $contents);
+    fflush($handle);
+    fclose($handle);
+    @chmod($temporaryPath, 0600);
+
+    if ($bytesWritten !== strlen($contents) || ! @rename($temporaryPath, $ownershipPath)) {
+        @unlink($temporaryPath);
+
+        return false;
+    }
+
+    return true;
+}
+
+function cpanelInstallerUpdateDatabaseEnvironment(
+    string $projectRoot,
+    string $databaseHost,
+    string $databasePort,
+    string $databaseName,
+    string $databaseUsername,
+    string $databasePassword,
+): void {
+    $environmentPath = $projectRoot.'/.env';
+    $contents = @file_get_contents($environmentPath);
+
+    if ($contents === false || ! cpanelInstallerIsInstallerEnvironment($projectRoot)) {
+        throw new RuntimeException('environment_not_installer_owned');
+    }
+
+    $updatedContents = $contents;
+    $databaseSettings = [
+        'DB_HOST' => $databaseHost,
+        'DB_PORT' => $databasePort,
+        'DB_DATABASE' => $databaseName,
+        'DB_USERNAME' => $databaseUsername,
+        'DB_PASSWORD' => $databasePassword,
+    ];
+
+    foreach ($databaseSettings as $key => $value) {
+        $replacement = $key.'='.cpanelInstallerEnvValue($value);
+        $updatedContents = preg_replace_callback(
+            '/^'.preg_quote($key, '/').'=.*$/m',
+            static fn (): string => $replacement,
+            $updatedContents,
+            1,
+            $replacementCount,
+        );
+
+        if ($updatedContents === null || $replacementCount !== 1) {
+            throw new RuntimeException('environment_database_setting_missing');
+        }
+    }
+
+    $oldHash = hash('sha256', $contents);
+    $newHash = hash('sha256', $updatedContents);
+
+    if (! cpanelInstallerWriteEnvironmentOwnership($projectRoot, [$oldHash, $newHash])) {
+        throw new RuntimeException('environment_ownership_update_failed');
+    }
+
+    $temporaryPath = $projectRoot.'/.env.cpanel-'.bin2hex(random_bytes(8)).'.tmp';
+    $handle = @fopen($temporaryPath, 'x');
+
+    if ($handle === false) {
+        throw new RuntimeException('environment_temporary_file_failed');
+    }
+
+    $bytesWritten = fwrite($handle, $updatedContents);
+    fflush($handle);
+    fclose($handle);
+    @chmod($temporaryPath, 0600);
+
+    if ($bytesWritten !== strlen($updatedContents) || ! @rename($temporaryPath, $environmentPath)) {
+        @unlink($temporaryPath);
+        throw new RuntimeException('environment_update_failed');
+    }
+
+    cpanelInstallerWriteEnvironmentOwnership($projectRoot, [$newHash]);
+}
+
+function cpanelInstallerFormatException(Throwable $exception, string $stage, array $secrets): string
+{
+    $diagnostics = ['Stage: '.$stage];
+    $currentException = $exception;
+
+    do {
+        $message = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', ' ', $currentException->getMessage()) ?? '');
+        $redactions = array_filter($secrets, static fn (string $secret): bool => $secret !== '');
+        usort($redactions, static fn (string $first, string $second): int => strlen($second) <=> strlen($first));
+
+        foreach ($redactions as $secret) {
+            if (strlen($secret) >= 4) {
+                $message = str_ireplace($secret, '[redacted]', $message);
+            } else {
+                $message = str_ireplace(
+                    ["'{$secret}'", '"'.$secret.'"'],
+                    ["'[redacted]'", '"[redacted]"'],
+                    $message,
+                );
+            }
+        }
+
+        $message = preg_replace('/(password\s*[=:]\s*)([^\s,;]+)/i', '$1[redacted]', $message) ?? $message;
+        $message = preg_replace('/(password\s+)([^\s,;]+)/i', '$1[redacted]', $message) ?? $message;
+
+        $exceptionName = (new ReflectionClass($currentException))->getShortName();
+        $exceptionCode = (string) $currentException->getCode();
+        $codeLabel = $exceptionCode !== '' ? ' [code '.$exceptionCode.']' : '';
+        $diagnostics[] = $exceptionName.$codeLabel.': '.($message !== '' ? $message : 'No error message was provided.');
+        $currentException = $currentException->getPrevious();
+    } while ($currentException !== null);
+
+    return implode("\n", $diagnostics);
+}
+
+function cpanelInstallerEnvironmentSecrets(string $environmentPath): array
+{
+    $contents = @file_get_contents($environmentPath);
+
+    if ($contents === false) {
+        return [];
+    }
+
+    preg_match_all('/^([A-Z0-9_]+)="((?:\\\\.|[^"])*)"$/m', $contents, $matches, PREG_SET_ORDER);
+    $secrets = [];
+
+    foreach ($matches as $match) {
+        if (preg_match('/(?:PASSWORD|SECRET|KEY|TOKEN)$/', $match[1]) === 1 && $match[2] !== '') {
+            $secrets[] = $match[2];
+            $secrets[] = stripcslashes($match[2]);
+        }
+    }
+
+    return $secrets;
+}
+
 function cpanelInstallerRender(
     string $projectRoot,
     ?string $errorMessage,
     array $logs,
     bool $installationSucceeded,
     string $csrfToken,
+    array $formValues,
 ): never {
     $environmentPath = $projectRoot.'/.env';
     $inProgressPath = $projectRoot.'/.cpanel-installing';
@@ -168,7 +406,7 @@ function cpanelInstallerRender(
             h2 { margin: 0 0 16px; font-size: 1.05rem; }
             section { margin-bottom: 18px; padding: 24px; }
             .notice { border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; line-height: 1.55; }
-            .notice.error { color: #8a2020; background: #fff0ee; border: 1px solid #f3c5bd; }
+            .notice.error { color: #8a2020; background: #fff0ee; border: 1px solid #f3c5bd; white-space: pre-wrap; overflow-wrap: anywhere; }
             .notice.success { color: #14532d; background: #edf9f0; border: 1px solid #b9e4c5; }
             .notice.info { color: #39445b; background: #f4f6f9; border: 1px solid #dce2ec; }
             .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -236,50 +474,45 @@ function cpanelInstallerRender(
                     <p class="help">The key is printed once by the local packaging script. It is not stored in this ZIP.</p>
                 </section>
 
-                <?php if ($isRetry) { ?>
-                    <section>
-                        <h2>Continue interrupted setup</h2>
-                        <div class="notice info">A previous setup created <code>.env</code> but did not finish. The installer will reuse it as-is and will never replace it.</div>
-                    </section>
-                <?php } else { ?>
-                    <section>
-                        <h2>Site and database</h2>
-                        <div class="grid">
-                            <label for="site_url">Site URL
-                                <input id="site_url" name="site_url" type="url" placeholder="https://example.com" required>
-                            </label>
-                            <label for="database_host">Database host
-                                <input id="database_host" name="database_host" type="text" value="localhost" maxlength="255" required>
-                            </label>
-                        </div>
-                        <div class="grid">
-                            <label for="database_port">Database port
-                                <input id="database_port" name="database_port" type="number" value="3306" min="1" max="65535" required>
-                            </label>
-                            <label for="database_name">Database name
-                                <input id="database_name" name="database_name" type="text" maxlength="64" required>
-                            </label>
-                        </div>
-                        <div class="grid">
-                            <label for="database_username">Database username
-                                <input id="database_username" name="database_username" type="text" maxlength="64" required>
-                            </label>
-                            <label for="database_password">Database password
-                                <input id="database_password" name="database_password" type="password" maxlength="255" autocomplete="new-password" required>
-                            </label>
-                        </div>
-                        <p class="help">Create the database and assign its user in cPanel first. Setup requires an empty database and a secure HTTPS connection.</p>
-                    </section>
-                <?php } ?>
+                <section>
+                    <h2><?= $isRetry ? 'Correct database details' : 'Site and database' ?></h2>
+                    <?php if ($isRetry) { ?>
+                        <div class="notice info">Enter the database credentials again. The installer will test them and, when it can verify that this incomplete setup created <code>.env</code>, update only its <code>DB_*</code> settings. Other environment values and the application key are preserved.</div>
+                    <?php } else { ?>
+                        <label for="site_url">Site URL
+                            <input id="site_url" name="site_url" type="url" placeholder="https://example.com" value="<?= cpanelInstallerEscape((string) ($formValues['site_url'] ?? '')) ?>" required>
+                        </label>
+                    <?php } ?>
+                    <div class="grid">
+                        <label for="database_host">Database host
+                            <input id="database_host" name="database_host" type="text" value="<?= cpanelInstallerEscape((string) ($formValues['database_host'] ?? 'localhost')) ?>" maxlength="255" required>
+                        </label>
+                        <label for="database_port">Database port
+                            <input id="database_port" name="database_port" type="number" value="<?= cpanelInstallerEscape((string) ($formValues['database_port'] ?? '3306')) ?>" min="1" max="65535" required>
+                        </label>
+                    </div>
+                    <div class="grid">
+                        <label for="database_name">Database name
+                            <input id="database_name" name="database_name" type="text" value="<?= cpanelInstallerEscape((string) ($formValues['database_name'] ?? '')) ?>" maxlength="64" required>
+                        </label>
+                        <label for="database_username">Database username
+                            <input id="database_username" name="database_username" type="text" value="<?= cpanelInstallerEscape((string) ($formValues['database_username'] ?? '')) ?>" maxlength="64" required>
+                        </label>
+                    </div>
+                    <label for="database_password">Database password
+                        <input id="database_password" name="database_password" type="password" maxlength="255" autocomplete="new-password" required>
+                    </label>
+                    <p class="help">Create the database and assign its user in cPanel first. A fresh setup requires an empty database; a retry continues migrations in the selected database. Credentials are accepted over HTTPS only.</p>
+                </section>
 
                 <section>
                     <h2>Initial administrator</h2>
                     <div class="grid">
                         <label for="admin_name">Name
-                            <input id="admin_name" name="admin_name" type="text" maxlength="190" autocomplete="name" required>
+                            <input id="admin_name" name="admin_name" type="text" value="<?= cpanelInstallerEscape((string) ($formValues['admin_name'] ?? '')) ?>" maxlength="190" autocomplete="name" required>
                         </label>
                         <label for="admin_email">Email address
-                            <input id="admin_email" name="admin_email" type="email" maxlength="255" autocomplete="email" required>
+                            <input id="admin_email" name="admin_email" type="email" value="<?= cpanelInstallerEscape((string) ($formValues['admin_email'] ?? '')) ?>" maxlength="255" autocomplete="email" required>
                         </label>
                     </div>
                     <div class="grid">
@@ -329,7 +562,10 @@ $inProgressPath = $projectRoot.'/.cpanel-installing';
 $installedPath = $projectRoot.'/deployment/installed.lock';
 $errorMessage = null;
 $logs = [];
+$formValues = [];
 $installationSucceeded = false;
+$setupStage = 'request validation';
+$migrationOutput = '';
 $isRetry = is_file($environmentPath) && is_file($inProgressPath) && ! is_file($installedPath);
 $isInstalled = is_file($installedPath) || (file_exists($environmentPath) && ! $isRetry);
 
@@ -391,6 +627,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                 $adminPassword = (string) ($_POST['admin_password'] ?? '');
                 $adminPasswordConfirmation = (string) ($_POST['admin_password_confirmation'] ?? '');
                 $isRetry = is_file($environmentPath) && is_file($inProgressPath) && ! is_file($installedPath);
+                $formValues = [
+                    'site_url' => $siteUrl,
+                    'database_host' => $databaseHost,
+                    'database_port' => $databasePort,
+                    'database_name' => $databaseName,
+                    'database_username' => $databaseUsername,
+                    'admin_name' => $adminName,
+                    'admin_email' => $adminEmail,
+                ];
 
                 if ($adminName === '' || mb_strlen($adminName) > 190 || filter_var($adminEmail, FILTER_VALIDATE_EMAIL) === false || mb_strlen($adminEmail) > 255) {
                     $errorMessage = 'Enter a valid administrator name and email address.';
@@ -398,60 +643,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                     $errorMessage = 'The administrator password must be at least 12 characters and both password fields must match.';
                 } elseif (! $isRetry && (! filter_var($siteUrl, FILTER_VALIDATE_URL) || strtolower((string) parse_url($siteUrl, PHP_URL_SCHEME)) !== 'https' || parse_url($siteUrl, PHP_URL_HOST) === false || parse_url($siteUrl, PHP_URL_PATH) !== null && parse_url($siteUrl, PHP_URL_PATH) !== '/')) {
                     $errorMessage = 'Enter the public HTTPS site URL, such as https://example.com.';
-                } elseif (! $isRetry && (! preg_match('/^[a-z0-9.-]{1,255}$/i', $databaseHost) || ! ctype_digit($databasePort) || (int) $databasePort < 1 || (int) $databasePort > 65535 || ! preg_match('/^[a-z0-9_$-]{1,64}$/i', $databaseName) || ! preg_match('/^[a-z0-9_$-]{1,64}$/i', $databaseUsername) || $databasePassword === '' || strlen($databasePassword) > 255 || str_contains($databasePassword, "\0"))) {
+                } elseif (! preg_match('/^[a-z0-9.-]{1,255}$/i', $databaseHost) || ! ctype_digit($databasePort) || (int) $databasePort < 1 || (int) $databasePort > 65535 || ! preg_match('/^[a-z0-9_$-]{1,64}$/i', $databaseName) || ! preg_match('/^[a-z0-9_$-]{1,64}$/i', $databaseUsername) || $databasePassword === '' || strlen($databasePassword) > 255 || str_contains($databasePassword, "\0")) {
                     $errorMessage = 'Enter a valid MySQL host, port, database, username, and password.';
                 } else {
                     try {
-                        if (! $isRetry) {
-                            $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $databaseHost, (int) $databasePort, $databaseName);
-                            $pdo = new PDO($dsn, $databaseUsername, $databasePassword, [
-                                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                                PDO::ATTR_TIMEOUT => 10,
-                            ]);
-                            $logs[] = 'Database connection succeeded.';
+                        $setupStage = 'database connection';
+                        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $databaseHost, (int) $databasePort, $databaseName);
+                        $pdo = new PDO($dsn, $databaseUsername, $databasePassword, [
+                            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                            PDO::ATTR_TIMEOUT => 10,
+                        ]);
+                        $logs[] = 'Database connection succeeded.';
 
+                        if (! $isRetry) {
+                            $setupStage = 'database inspection';
                             $tableCount = (int) $pdo->query('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchColumn();
 
                             if ($tableCount > 0) {
                                 throw new DomainException('non_empty_database');
                             }
+                        }
 
-                            $directories = [
-                                $projectRoot,
-                                $projectRoot.'/deployment',
-                                $projectRoot.'/bootstrap/cache',
-                                $projectRoot.'/storage',
-                                $projectRoot.'/storage/app/public',
-                                $projectRoot.'/storage/framework/cache/data',
-                                $projectRoot.'/storage/framework/cache/locks',
-                                $projectRoot.'/storage/framework/sessions',
-                                $projectRoot.'/storage/framework/views',
-                                $projectRoot.'/storage/logs',
-                            ];
+                        $setupStage = 'application folder permissions';
+                        $directories = [
+                            $projectRoot,
+                            $projectRoot.'/deployment',
+                            $projectRoot.'/bootstrap/cache',
+                            $projectRoot.'/storage',
+                            $projectRoot.'/storage/app/public',
+                            $projectRoot.'/storage/framework/cache/data',
+                            $projectRoot.'/storage/framework/cache/locks',
+                            $projectRoot.'/storage/framework/sessions',
+                            $projectRoot.'/storage/framework/views',
+                            $projectRoot.'/storage/logs',
+                        ];
 
-                            foreach ($directories as $directory) {
-                                if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
-                                    throw new RuntimeException('directory_setup_failed');
-                                }
+                        foreach ($directories as $directory) {
+                            if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
+                                throw new RuntimeException('directory_setup_failed');
+                            }
+                        }
+
+                        foreach ($directories as $directory) {
+                            if (! is_writable($directory)) {
+                                throw new RuntimeException('directory_permissions_failed');
+                            }
+                        }
+
+                        if (! $isRetry) {
+                            $marker = @fopen($inProgressPath, 'x');
+
+                            if ($marker === false) {
+                                throw new RuntimeException('install_marker_failed');
                             }
 
-                            foreach ($directories as $directory) {
-                                if (! is_writable($directory)) {
-                                    throw new RuntimeException('directory_permissions_failed');
-                                }
-                            }
+                            fwrite($marker, "cPanel installer started\n");
+                            fclose($marker);
 
-                            if (! file_exists($inProgressPath)) {
-                                $marker = @fopen($inProgressPath, 'x');
-
-                                if ($marker === false) {
-                                    throw new RuntimeException('install_marker_failed');
-                                }
-
-                                fwrite($marker, "cPanel installer started\n");
-                                fclose($marker);
-                            }
-
+                            $setupStage = 'production environment creation';
                             $environmentContents = cpanelInstallerEnvironmentContents(
                                 $siteUrl,
                                 'base64:'.base64_encode(random_bytes(32)),
@@ -467,28 +716,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                                 throw new RuntimeException('environment_already_exists');
                             }
 
-                            fwrite($environmentHandle, $environmentContents);
+                            $bytesWritten = fwrite($environmentHandle, $environmentContents);
                             fflush($environmentHandle);
                             fclose($environmentHandle);
                             @chmod($environmentPath, 0600);
+
+                            if ($bytesWritten !== strlen($environmentContents) || ! cpanelInstallerWriteEnvironmentOwnership($projectRoot, [hash('sha256', $environmentContents)])) {
+                                throw new RuntimeException('environment_ownership_record_failed');
+                            }
+
                             $logs[] = 'Production environment file created without replacing an existing file.';
                         } else {
-                            $logs[] = 'The existing production environment file will be reused unchanged.';
+                            if (! cpanelInstallerIsInstallerEnvironment($projectRoot)) {
+                                throw new DomainException('environment_not_installer_owned');
+                            }
+
+                            $setupStage = 'production database settings update';
+                            cpanelInstallerUpdateDatabaseEnvironment(
+                                $projectRoot,
+                                $databaseHost,
+                                (string) (int) $databasePort,
+                                $databaseName,
+                                $databaseUsername,
+                                $databasePassword,
+                            );
+                            $logs[] = 'The submitted database credentials were tested; only the incomplete installer-created DB_* settings were updated.';
                         }
 
+                        $setupStage = 'Laravel application bootstrap';
                         require_once $projectRoot.'/vendor/autoload.php';
                         $application = require $projectRoot.'/bootstrap/app.php';
                         $consoleKernel = $application->make(ConsoleKernel::class);
                         $consoleKernel->bootstrap();
 
-                        $migrationStatus = $consoleKernel->call('migrate', ['--force' => true]);
+                        $setupStage = 'Laravel database migrations';
+                        $migrationBuffer = new BufferedOutput;
+                        $migrationStatus = $consoleKernel->call('migrate', ['--force' => true], $migrationBuffer);
+                        $migrationOutput = trim($migrationBuffer->fetch());
 
                         if ($migrationStatus !== 0) {
-                            throw new RuntimeException('migration_failed');
+                            throw new RuntimeException($migrationOutput !== '' ? $migrationOutput : 'Laravel migrate returned a nonzero status: '.$migrationStatus);
                         }
 
                         $logs[] = 'Laravel database migrations completed.';
 
+                        $setupStage = 'initial administrator setup';
                         $existingAdministrator = User::query()->where('email', $adminEmail)->first();
 
                         if ($existingAdministrator !== null) {
@@ -507,6 +779,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                             $logs[] = 'Initial SUPERADMIN account created.';
                         }
 
+                        $setupStage = 'public storage setup';
                         $publicStoragePath = __DIR__.'/storage';
                         $storageTargetPath = $projectRoot.'/storage/app/public';
 
@@ -522,11 +795,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                             $logs[] = 'Warning: cPanel did not allow a public storage symlink. Create public/storage -> storage/app/public in File Manager before uploads.';
                         }
 
+                        $setupStage = 'installation finalization';
+
                         if (@file_put_contents($installedPath, "installed\n", LOCK_EX) === false) {
                             throw new RuntimeException('install_lock_failed');
                         }
 
                         @unlink($inProgressPath);
+                        @unlink($projectRoot.'/.cpanel-installing-env.sha256');
                         @unlink($keyPath);
                         $logs[] = 'One-time setup key invalidated.';
                         $logs[] = 'Setup finished. Sign in at /login with the administrator credentials you entered.';
@@ -536,10 +812,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
                         $errorMessage = match ($exception->getMessage()) {
                             'non_empty_database' => 'The database connection worked, but this database already contains tables. Select an empty database so setup cannot alter existing customer data.',
                             'existing_email_not_admin' => 'That email already belongs to a non-administrator account. Choose a different initial administrator email; no existing account was changed.',
+                            'environment_not_installer_owned' => 'The submitted database connection succeeded, but this .env could not be verified as a file created by the interrupted installer. It was left unchanged. Update the private .env DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, and DB_PASSWORD values in cPanel File Manager, then retry here.',
                             default => 'Setup could not continue. Check the database and folder permissions, then try again.',
                         };
-                    } catch (Throwable) {
-                        $errorMessage = 'Setup stopped safely. Verify the database host, name, username, password, schema privileges, and application folder permissions, then retry with the same setup key. Detailed server errors were not shown because they may contain private connection information.';
+                    } catch (Throwable $exception) {
+                        $diagnostic = cpanelInstallerFormatException(
+                            $exception,
+                            $setupStage,
+                            array_merge(
+                                [$providedKey, $databasePassword, $adminPassword, $adminPasswordConfirmation, $databaseUsername, $databaseName, $adminEmail, $adminName],
+                                cpanelInstallerEnvironmentSecrets($environmentPath),
+                            ),
+                        );
+
+                        $errorMessage = 'Setup stopped at '.$setupStage.". Technical details follow with submitted secrets redacted:\n".$diagnostic;
                     }
                 }
             }
@@ -547,4 +833,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ! $isInstalled) {
     }
 }
 
-cpanelInstallerRender($projectRoot, $errorMessage, $logs, $installationSucceeded, $csrfToken);
+cpanelInstallerRender($projectRoot, $errorMessage, $logs, $installationSucceeded, $csrfToken, $formValues);

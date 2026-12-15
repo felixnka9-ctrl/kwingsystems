@@ -5,44 +5,43 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Enquiry;
 use App\Models\Lead;
-use App\Models\PageVisit;
-use App\Models\Project;
 use App\Support\DbSafe;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
-        $traffic = DbSafe::call(function () {
-            $start = today()->subDays(6);
+        $stats = [
+            'unread_inquiries' => DbSafe::call(fn () => Enquiry::query()->where('read', false)->count(), 0),
+            'unreplied_inquiries' => DbSafe::call(fn () => Enquiry::query()->where('replied', false)->count(), 0),
+            'new_leads' => DbSafe::call(fn () => Lead::query()->where('status', 'NEW')->count(), 0),
+            'open_leads' => DbSafe::call(fn () => Lead::query()->whereNotIn('status', ['WON', 'LOST'])->count(), 0),
+        ];
 
-            return PageVisit::query()
-                ->where('created_at', '>=', $start)
-                ->selectRaw('DATE(created_at) as day, COUNT(*) as visits')
-                ->groupBy('day')
-                ->orderBy('day')
-                ->pluck('visits', 'day');
-        }, collect());
+        $recentInquiries = DbSafe::call(
+            fn () => Enquiry::query()
+                ->select(['id', 'name', 'email', 'project_type', 'brief', 'read', 'replied', 'created_at'])
+                ->latest('created_at')
+                ->limit(6)
+                ->get(),
+            collect(),
+        );
 
-        $trafficByDay = collect(range(0, 6))->map(function (int $offset) use ($traffic) {
-            $day = today()->subDays(6 - $offset)->toDateString();
-
-            return [
-                'label' => Carbon::parse($day)->format('D'),
-                'visits' => (int) ($traffic[$day] ?? 0),
-            ];
-        });
+        $recentLeads = DbSafe::call(
+            fn () => Lead::query()
+                ->select(['id', 'name', 'email', 'phone', 'status', 'updated_at'])
+                ->latest('updated_at')
+                ->limit(6)
+                ->get(),
+            collect(),
+        );
 
         return Inertia::render('Admin/Dashboard', [
-            'stats' => [
-                'leads' => DbSafe::call(fn () => Lead::count(), 0),
-                'open_leads' => DbSafe::call(fn () => Lead::whereNotIn('status', ['WON', 'LOST'])->count(), 0),
-                'inquiries_sent' => DbSafe::call(fn () => Enquiry::count(), 0),
-                'projects' => DbSafe::call(fn () => Project::count(), 0),
-            ],
-            'traffic' => $trafficByDay,
+            'stats' => $stats,
+            'recentInquiries' => $recentInquiries,
+            'recentLeads' => $recentLeads,
         ]);
     }
 }

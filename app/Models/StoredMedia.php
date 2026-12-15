@@ -21,6 +21,7 @@ class StoredMedia extends Model
         'mime_type',
         'size',
         'data',
+        'backup_url',
     ];
 
     protected $hidden = [

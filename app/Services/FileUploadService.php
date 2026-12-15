@@ -24,36 +24,35 @@ class FileUploadService
         $extension = $this->validateUpload($file, $mimes, $maxKb);
         $mimeType = $this->resolveMimeType($file, $extension);
         $directory = trim($directory, '/');
+        $media = $this->storeInDatabase($file, $directory, $mimeType);
+        $r2Backup = $this->storeR2Backup($file, $directory, $extension);
 
-        if ($this->hasR2Config()) {
+        if ($r2Backup !== null) {
             try {
-                $filename = Str::uuid()->toString().($extension ? '.'.$extension : '');
-                $path = $file->storeAs($directory, $filename, 'r2');
-
-                if ($path) {
-                    return [
-                        'name' => $file->getClientOriginalName(),
-                        'path' => $path,
-                        'url' => $this->r2PublicUrl($path),
-                        'type' => $mimeType,
-                        'storage' => 'r2',
-                    ];
-                }
+                $media->forceFill(['backup_url' => $r2Backup['url']])->save();
             } catch (\Throwable $exception) {
-                Log::warning('Cloudflare R2 upload failed; falling back to MySQL database storage.', [
-                    'directory' => $directory,
-                    'filename' => $file->getClientOriginalName(),
-                    'error' => $exception->getMessage(),
+                Log::warning('Cloudflare R2 copy was uploaded but its database reference could not be saved.', [
+                    'media_id' => $media->id,
+                    'exception_type' => $exception::class,
                 ]);
             }
-        }
 
-        $media = $this->storeInDatabase($file, $directory, $mimeType);
+            return [
+                'name' => $file->getClientOriginalName(),
+                'path' => $r2Backup['path'],
+                'url' => $r2Backup['url'],
+                'database_url' => '/media/db/'.$media->id,
+                'type' => $mimeType,
+                'storage' => 'r2',
+                'media_id' => $media->id,
+            ];
+        }
 
         return [
             'name' => $file->getClientOriginalName(),
             'path' => 'db://'.$media->id,
             'url' => '/media/db/'.$media->id,
+            'database_url' => '/media/db/'.$media->id,
             'type' => $mimeType,
             'storage' => 'database',
             'media_id' => $media->id,
@@ -61,8 +60,7 @@ class FileUploadService
     }
 
     /**
-     * Resolve an image/logo input into either a URL (Cloudflare R2 / external)
-     * or a binary database fallback when Cloudflare R2 fails and no URL is provided.
+     * Resolve an image/logo input while preserving a MySQL copy for uploaded files.
      *
      * @return array{url: ?string, data: ?string, mime: ?string}
      */
@@ -83,48 +81,43 @@ class FileUploadService
         if ($file) {
             $extension = $this->validateUpload($file, $mimes, $maxKb);
             $mimeType = $this->resolveMimeType($file, $extension);
-
-            if ($this->hasR2Config()) {
-                try {
-                    $filename = Str::uuid()->toString().($extension ? '.'.$extension : '');
-                    $path = $file->storeAs(trim($directory, '/'), $filename, 'r2');
-
-                    if ($path) {
-                        return [
-                            'url' => $this->r2PublicUrl($path),
-                            'data' => null,
-                            'mime' => null,
-                        ];
-                    }
-                } catch (\Throwable $exception) {
-                    Log::warning('Cloudflare R2 upload failed for model; storing binary directly in MySQL.', [
-                        'directory' => $directory,
-                        'filename' => $file->getClientOriginalName(),
-                        'error' => $exception->getMessage(),
-                    ]);
-                }
-            }
+            $binary = $this->readUploadedBinary($file);
+            $r2Backup = $this->storeR2Backup($file, trim($directory, '/'), $extension);
 
             return [
-                'url' => null,
-                'data' => $this->readUploadedBinary($file),
+                'url' => $r2Backup['url'] ?? null,
+                'data' => $binary,
                 'mime' => $mimeType,
             ];
         }
 
         if (preg_match('#^/media/db/([0-9a-fA-F-]{36})$#', $submittedUrl, $matches)) {
             $media = StoredMedia::query()->find($matches[1]);
-            if ($media) {
-                $binary = is_resource($media->data) ? stream_get_contents($media->data) : $media->data;
-                $mime = $media->mime_type;
-                $media->delete();
 
-                return [
-                    'url' => null,
-                    'data' => $binary,
-                    'mime' => $mime,
-                ];
+            if (! $media) {
+                throw ValidationException::withMessages([
+                    'image' => 'The uploaded image copy could not be found. Please upload it again.',
+                ]);
             }
+
+            $binary = is_resource($media->data) ? stream_get_contents($media->data) : $media->data;
+            $mime = $media->mime_type;
+            $backupUrl = $media->backup_url;
+            $media->delete();
+
+            return [
+                'url' => filled($backupUrl) ? $backupUrl : null,
+                'data' => $binary,
+                'mime' => $mime,
+            ];
+        }
+
+        if ($submittedUrl !== '' && $submittedUrl === $existingRawUrl && ! empty($existingData)) {
+            return [
+                'url' => $submittedUrl,
+                'data' => $existingData,
+                'mime' => $existingMime,
+            ];
         }
 
         if ($submittedUrl !== '' && str_starts_with($submittedUrl, $modelPrefix)) {
@@ -146,8 +139,8 @@ class FileUploadService
         if (filled($existingRawUrl)) {
             return [
                 'url' => $existingRawUrl,
-                'data' => null,
-                'mime' => null,
+                'data' => $existingData,
+                'mime' => $existingMime,
             ];
         }
 
@@ -220,6 +213,41 @@ class FileUploadService
             'size' => strlen($binary),
             'data' => $binary,
         ]);
+    }
+
+    /**
+     * @return array{path: string, url: string}|null
+     */
+    private function storeR2Backup(UploadedFile $file, string $directory, string $extension): ?array
+    {
+        if (! $this->hasR2Config()) {
+            return null;
+        }
+
+        try {
+            $filename = Str::uuid()->toString().($extension ? '.'.$extension : '');
+            $path = $file->storeAs($directory, $filename, 'r2');
+
+            if (! filled($path)) {
+                Log::warning('Cloudflare R2 copy failed. The MySQL media copy was retained.', [
+                    'folder' => $directory,
+                ]);
+
+                return null;
+            }
+
+            return [
+                'path' => $path,
+                'url' => $this->r2PublicUrl($path),
+            ];
+        } catch (\Throwable $exception) {
+            Log::warning('Cloudflare R2 copy failed. The MySQL media copy was retained.', [
+                'folder' => $directory,
+                'exception_type' => $exception::class,
+            ]);
+
+            return null;
+        }
     }
 
     private function hasR2Config(): bool

@@ -1,11 +1,13 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { Plus, Trash2, Pencil, Layers3 } from 'lucide-react';
+import { Plus, Trash2, Pencil, Layers3, Image as ImageIcon } from 'lucide-react';
 import AdminLayout from '../../../Layouts/AdminLayout';
+import { getImageUrl } from '../../../lib/getImageUrl';
 
 export default function Index({ title, resource, items }: { title: string; resource: string; items: any }) {
     const { flash } = usePage<any>().props;
     const form = useForm({});
     const rows = items?.data || [];
+    const isProjectList = resource === 'projects';
 
     return <AdminLayout>
         <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
@@ -19,9 +21,16 @@ export default function Index({ title, resource, items }: { title: string; resou
         <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-sm">
             <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] text-left text-sm">
-                    <thead className="bg-[#F7F5EF] font-mono text-[10px] uppercase tracking-widest text-gray-500"><tr><th className="px-5 py-4">Name</th><th className="px-5 py-4">Created</th><th className="px-5 py-4 text-right">Actions</th></tr></thead>
+                    <thead className="bg-[#F7F5EF] font-mono text-[10px] uppercase tracking-widest text-gray-500"><tr><th className="px-5 py-4">{isProjectList ? 'Project' : 'Name'}</th><th className="px-5 py-4">Created</th><th className="px-5 py-4 text-right">Actions</th></tr></thead>
                     <tbody className="divide-y divide-gray-100">{rows.map((row: any) => <tr key={row.id}>
-                        <td className="px-5 py-4 font-semibold text-[#121A2D]">{row.title || row.name || row.key || row.public_id}</td>
+                        <td className="px-5 py-4 font-semibold text-[#121A2D]">
+                            {isProjectList ? <div className="flex min-w-56 items-center gap-3">
+                                <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                                    {row.image ? <img src={getImageUrl(row.image)} alt={`${row.title || 'Project'} cover`} loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-slate-400"><ImageIcon className="h-5 w-5" aria-hidden="true" /></span>}
+                                </div>
+                                <div className="min-w-0"><p className="truncate">{row.title || row.name || row.key || row.public_id}</p>{row.category && <p className="mt-1 text-xs font-normal text-slate-500">{row.category}</p>}</div>
+                            </div> : row.title || row.name || row.key || row.public_id}
+                        </td>
                         <td className="px-5 py-4 text-gray-500">{row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}</td>
                         <td className="px-5 py-4"><div className="flex justify-end gap-2">
                             <Link href={`/admin/${resource}/${row.id}/edit`} aria-label={`Edit ${row.title || row.name || title}`} className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition hover:border-[#D2B896] hover:bg-[#FBF8F2] hover:text-slate-900"><Pencil className="h-4 w-4" /></Link>
