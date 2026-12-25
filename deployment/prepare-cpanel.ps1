@@ -80,7 +80,7 @@ function Test-IncludedPackageFile {
         return $false
     }
 
-    if ($path -match '^storage/' -and $path -ne 'storage/.gitignore') {
+    if ($path -match '^storage/' -and $fileName -ne '.gitignore') {
         return $false
     }
 
@@ -114,6 +114,30 @@ function Add-PackageDirectoryFiles {
                 SourcePath = $storagePlaceholder
                 ArchivePath = 'storage/.gitignore'
             })
+        }
+
+        $storageDirectoryPlaceholders = @(
+            'app/.gitignore',
+            'app/private/.gitignore',
+            'app/public/.gitignore',
+            'framework/.gitignore',
+            'framework/cache/.gitignore',
+            'framework/cache/data/.gitignore',
+            'framework/cache/locks/.gitignore',
+            'framework/sessions/.gitignore',
+            'framework/views/.gitignore',
+            'logs/.gitignore'
+        )
+
+        foreach ($relativePlaceholderPath in $storageDirectoryPlaceholders) {
+            $placeholderPath = Join-Path $SourceDirectory ($relativePlaceholderPath.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
+
+            if (Test-Path -LiteralPath $placeholderPath -PathType Leaf) {
+                $FileList.Add([pscustomobject]@{
+                    SourcePath = $placeholderPath
+                    ArchivePath = 'storage/' + $relativePlaceholderPath
+                })
+            }
         }
 
         return
@@ -300,6 +324,7 @@ $requiredPackagePaths = @(
 	'index.php',
     'artisan',
     'composer.json',
+    'config/view.php',
     'app/Models/User.php',
     'bootstrap/app.php',
     'database/migrations/0001_01_01_000000_create_users_table.php',
@@ -310,6 +335,12 @@ $requiredPackagePaths = @(
     'resources/views/app.blade.php',
     'routes/web.php',
     'storage/.gitignore',
+	'storage/framework/.gitignore',
+	'storage/framework/cache/.gitignore',
+	'storage/framework/cache/data/.gitignore',
+	'storage/framework/sessions/.gitignore',
+	'storage/framework/views/.gitignore',
+	'storage/logs/.gitignore',
     'vendor/autoload.php'
 )
 
@@ -396,14 +427,19 @@ $readArchive = [System.IO.Compression.ZipFile]::OpenRead($workingZipPath)
 try {
     Write-Host 'Validating ZIP contents and Vite asset references...'
     $archivePaths = @{}
-    $blockedPathPattern = '(^|/)(?:\.git|node_modules|tests|test|__tests__|coverage|\.npm|\.cache)(/|$)|(^|/)\.env(?:\.[^/]*)?$|(^|/)(?:storage/framework/(?:cache|sessions|views)|storage/logs)(/|$)'
+    $blockedPathPattern = '(^|/)(?:\.git|node_modules|tests|test|__tests__|coverage|\.npm|\.cache)(/|$)|(^|/)\.env(?:\.[^/]*)?$'
+    $blockedStorageRuntimeDataPattern = '^storage/(?:framework/(?:cache(?:/(?:data|locks))?|sessions|views)|logs)/'
     $blockedSecretFilePattern = '(?:^|/)(?:auth\.json|id_rsa(?:\.[^/]*)?|[^/]+\.(?:pem|p12|pfx|key|log|sqlite|db))$'
     $secretContentPattern = '-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|APP_KEY\s*=\s*base64:[A-Za-z0-9+/=]{32,}'
 
     foreach ($entry in $readArchive.Entries) {
         $archivePath = $entry.FullName.Replace('\', '/')
 
-        if ($archivePath -match $blockedPathPattern -or $archivePath -match $blockedSecretFilePattern) {
+        if (
+            $archivePath -match $blockedPathPattern -or
+            $archivePath -match $blockedSecretFilePattern -or
+            ($archivePath -match $blockedStorageRuntimeDataPattern -and [System.IO.Path]::GetFileName($archivePath) -ne '.gitignore')
+        ) {
             throw "The ZIP contains an excluded or secret path: $archivePath"
         }
 

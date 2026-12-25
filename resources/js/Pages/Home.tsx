@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Counter from '../Components/Counter';
-import ContentSkeleton from '../Components/ContentSkeleton';
+import ContentSkeleton, { SkeletonBlock } from '../Components/ContentSkeleton';
 import NewHeroSection from '../Components/NewHeroSection';
 import TestimonialCarousel from '../Components/TestimonialCarousel';
 import PublicLayout from '../Layouts/PublicLayout';
@@ -199,16 +199,22 @@ export default function Home({
                 </section>
             )}
 
-            <section className="overflow-hidden border-t border-pale-sand/40 bg-warm-white px-4 py-8 sm:px-6 sm:py-16 lg:px-12">
+            {(!partnersAvailable || partners.length > 0) && <section className="overflow-hidden border-t border-pale-sand/40 bg-warm-white px-4 py-8 sm:px-6 sm:py-16 lg:px-12">
                 <div className="fade-up mx-auto max-w-[1440px] text-center">
                     <p className="mb-3 font-body text-[10px] font-semibold uppercase tracking-[0.12em] text-sand sm:mb-8 sm:text-xs sm:tracking-[0.16em]">Trusted By Industry Leaders &amp; Partners</p>
 
                     <div className="relative w-full overflow-hidden py-1 sm:py-4">
-                        {!partnersAvailable && <ContentSkeleton count={4} className="text-charcoal" />}
+                        {!partnersAvailable && (
+                            <div aria-busy="true" aria-label="Loading partners" className="flex items-center justify-center gap-4 text-charcoal sm:gap-8">
+                                {[0, 1, 2, 3].map((index) => (
+                                    <SkeletonBlock key={index} className="h-5 w-14 sm:h-8 sm:w-24" />
+                                ))}
+                            </div>
+                        )}
                         <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-8 bg-gradient-to-r from-warm-white to-transparent sm:w-20" />
                         <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-8 bg-gradient-to-l from-warm-white to-transparent sm:w-20" />
 
-                        <div className="flex w-max items-center space-x-6 animate-marquee sm:space-x-12 lg:space-x-20">
+                        {partnersAvailable && <div className="flex w-max items-center space-x-6 animate-marquee sm:space-x-12 lg:space-x-20">
                             {[...partners, ...partners, ...partners].map((partner, index) => (
                                 <div key={`${partner.id}-${index}`} className="flex shrink-0 items-center gap-2 sm:gap-4">
                                     {partner.logo_url && (
@@ -219,10 +225,10 @@ export default function Home({
                                     </span>
                                 </div>
                             ))}
-                        </div>
+                        </div>}
                     </div>
                 </div>
-            </section>
+            </section>}
 
             <section id="contact" className="bg-sand px-4 py-10 sm:px-6 sm:py-20 lg:px-12">
                 <div className="fade-up mx-auto max-w-[1440px] text-center">

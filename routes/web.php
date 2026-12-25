@@ -25,6 +25,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageTrackerController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\PostEngagementController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SitemapController;
@@ -51,6 +52,8 @@ Route::get('/contact', [ContactController::class, 'create'])->name('contact.crea
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::get('/insights', [PostController::class, 'index'])->name('insights.index');
 Route::get('/insights/{slug}', [PostController::class, 'show'])->name('insights.show');
+Route::post('/insights/{slug}/comments', [PostEngagementController::class, 'comment'])->name('insights.comments.store');
+Route::post('/insights/{slug}/like', [PostEngagementController::class, 'like'])->name('insights.like');
 Route::get('/career', [CareerController::class, 'index'])->name('career.index');
 Route::get('/career/{publicId}', [CareerController::class, 'show'])->name('career.show');
 Route::post('/career/{publicId}/apply', [CareerApplicationController::class, 'store'])->name('career.apply');

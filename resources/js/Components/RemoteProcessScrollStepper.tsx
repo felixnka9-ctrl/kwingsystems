@@ -125,7 +125,7 @@ export default function RemoteProcessScrollStepper() {
                     <div>
                         <span className="mb-1.5 block font-body text-xs font-semibold uppercase tracking-[0.18em] text-sand">Our Process</span>
                         <h2 className="font-display text-2xl font-semibold text-warm-white sm:text-4xl">From Vision to Reality. One Team, Every Step.</h2>
-                        <p className="mx-auto mt-2 max-w-3xl font-body text-xs leading-relaxed text-pale-sand/80 sm:text-sm">At <strong>Kwing System</strong>, we make the journey from design to construction simple, transparent, and well-coordinated. Our integrated Design + Build approach ensures every stage is planned and professionally managed around your vision and budget.</p>
+                        <p className="mx-auto mt-2 max-w-3xl font-body text-xs leading-relaxed text-pale-sand/80 sm:text-sm">At <strong>Kwing Systems</strong>, we make the journey from design to construction simple, transparent, and well-coordinated. Our integrated Design + Build approach ensures that every stage is carefully planned, professionally managed, and aligned with your vision and budget.</p>
                     </div>
                     <nav className="relative z-20 mx-auto w-full max-w-2xl pt-2" aria-label="Process stage navigation">
                         <div className="relative flex items-center justify-between">
@@ -194,7 +194,7 @@ export default function RemoteProcessScrollStepper() {
 
                 <div className="relative z-10 mx-auto w-full max-w-4xl shrink-0 px-6 pb-1 text-center">
                     <p className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-sand sm:text-base sm:tracking-[0.18em]">One Vision. One Team. One Seamless Process.</p>
-                    <p className="mx-auto mt-2 max-w-3xl font-body text-[11px] leading-relaxed text-pale-sand/80 sm:text-sm">From the first conversation to the final handover, <strong>Kwing System</strong> brings design expertise, construction knowledge, and project management together to deliver spaces built around your vision.</p>
+                    <p className="mx-auto mt-2 max-w-3xl font-body text-[11px] leading-relaxed text-pale-sand/80 sm:text-sm">From the first conversation to the final handover, <strong>Kwing Systems</strong> brings design expertise, construction knowledge, and project management together to deliver spaces built around your vision.</p>
                     <p className="mt-2 font-body text-xs font-semibold text-warm-white sm:text-sm">Let's Build Your Vision Together.</p>
                 </div>
             </div>

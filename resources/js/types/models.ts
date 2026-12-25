@@ -21,6 +21,13 @@ export type Post = {
     author?: Author;
     tags?: Tag[];
     related?: Post[];
+    comments?: PostComment[];
+};
+
+export type PostComment = {
+    id: number;
+    name: string;
+    content: string;
 };
 export type JobPost = { id: string; public_id: string; title: string; department: string; location: string; employment_type: string; salary_range?: string; level: string; education_requirements?: string[]; experience_years?: string; summary: string; description: string; requirements?: string[]; responsibilities?: string[]; questions?: string[]; status: string; expires_at: string; closed_at?: string };
 export type Enquiry = { id: string; name: string; email: string; phone?: string; project_type: string; location?: string; budget?: string; brief: string; read: boolean; replied: boolean; custom_email?: string; replies?: Reply[]; created_at: string };

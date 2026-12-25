@@ -125,12 +125,15 @@ export default function About({ team = [], teamAvailable = true }: AboutProps) {
                 </section>
 
                 <section className="bg-sand px-4 py-8 sm:px-6 sm:py-14 lg:px-12">
-                    <div className="fade-up mx-auto max-w-3xl text-center">
-                        <span className="font-body text-[10px] uppercase tracking-[0.16em] text-deep-navy/70 sm:text-xs">Our Vision</span>
-                        <h2 className="mt-2 font-display text-2xl leading-tight text-deep-navy sm:text-4xl">To be East Africa&apos;s most trusted design-build practice.</h2>
-                        <p className="mt-3 font-body text-sm leading-relaxed text-charcoal">
-                            We are building toward a future where every client in the region has access to world-class, integrated architectural services — where design excellence and construction quality are not a luxury, but a standard. The buildings we leave behind should reflect a coast that is confident in its identity and ambitious about its future.
-                        </p>
+                    <div className="fade-up mx-auto grid max-w-5xl gap-6 lg:grid-cols-2 lg:gap-12">
+                        <div>
+                            <span className="font-body text-[10px] uppercase tracking-[0.16em] text-deep-navy/70 sm:text-xs">Our Vision</span>
+                            <h2 className="mt-2 font-display text-2xl leading-tight text-deep-navy sm:text-3xl">To be the region&apos;s most trusted partner in turning real estate visions into high-performing, landmark assets.</h2>
+                        </div>
+                        <div>
+                            <span className="font-body text-[10px] uppercase tracking-[0.16em] text-deep-navy/70 sm:text-xs">Our Mission</span>
+                            <h2 className="mt-2 font-display text-2xl leading-tight text-deep-navy sm:text-3xl">To maximize real estate investments in East Africa by blending superior design and construction quality with accelerated timelines, smart cost-saving, and single-source accountability.</h2>
+                        </div>
                     </div>
                 </section>
 

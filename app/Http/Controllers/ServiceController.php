@@ -11,13 +11,18 @@ class ServiceController extends Controller
 {
     public function index()
     {
-        $result = DbSafe::attempt(fn () => PublicServicesCatalog::combine(Service::query()->orderBy('sort_order')->orderByDesc('created_at')->get()), PublicServicesCatalog::defaults());
+        $services = DbSafe::call(fn () => PublicServicesCatalog::combine(Service::query()->orderBy('sort_order')->orderByDesc('created_at')->get()), PublicServicesCatalog::defaults());
 
-        return Inertia::render('Services/Index', ['services' => $result['value'], 'servicesAvailable' => $result['available']]);
+        return Inertia::render('Services/Index', ['services' => $services, 'servicesAvailable' => true]);
     }
 
     public function show(string $service)
     {
+        $default = PublicServicesCatalog::findDefault($service);
+        if ($default !== null) {
+            return Inertia::render('Services/Show', ['service' => $default, 'dataAvailable' => true]);
+        }
+
         $result = DbSafe::attempt(fn () => Service::query()->whereKey($service)->first(), null);
         if ($result['available']) {
             abort_unless($result['value'], 404);

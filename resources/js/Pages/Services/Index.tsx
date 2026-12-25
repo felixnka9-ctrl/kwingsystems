@@ -18,7 +18,7 @@ export default function Services({ services = [], servicesAvailable = true }: { 
                     Services
                 </h1>
                 <p className="mt-2 max-w-2xl font-body text-sm leading-snug text-pale-sand sm:mt-5 sm:text-lg sm:leading-relaxed">
-                    From the first feasibility study to the final handover, our integrated team brings every stage of your project together.
+                    From initial concepts to final handover, Kwing Systems brings together design, planning and construction to deliver spaces shaped around your needs.
                 </p>
             </ServiceHeader>
 

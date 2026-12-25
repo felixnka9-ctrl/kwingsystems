@@ -10,15 +10,14 @@ final class PublicServicesCatalog
     /**
      * The public services that are part of the website by default.
      *
-     * Custom admin-created services are appended after these entries unless
-     * they replace one of the default titles.
+     * Custom admin-created services are appended after these entries.
      */
     public static function defaults(): array
     {
         return [
             [
                 'id' => 'default-architectural-design-approvals',
-                'title' => 'Architectural Design and Approvals',
+                'title' => 'Architectural Design',
                 'description' => 'From concept sketches to construction-ready drawings, we design spaces that balance beauty, function and buildability. We begin by understanding how you live, work or welcome guests, then guide the design and approval process.',
                 'image' => '/assets/images/service-architecture.jpg',
                 'items' => [
@@ -45,7 +44,7 @@ final class PublicServicesCatalog
             ],
             [
                 'id' => 'default-interior-design',
-                'title' => 'Interior Design',
+                'title' => 'Interior Design and Remodelling',
                 'description' => 'Functional, beautiful interiors, thoughtfully considered from the layout to the last light fitting. We bring materials, furniture and lighting together to reflect your lifestyle or brand.',
                 'image' => '/assets/images/service-interior.jpg',
                 'items' => [
@@ -72,7 +71,7 @@ final class PublicServicesCatalog
             ],
             [
                 'id' => 'default-construction-build',
-                'title' => 'Construction (Build)',
+                'title' => 'Construction',
                 'description' => 'One coordinated team, from design to completed space. Our design-build approach provides a single point of accountability, with close attention to workmanship and the agreed design.',
                 'image' => '/assets/images/service-designbuild.jpg',
                 'items' => [
@@ -85,7 +84,7 @@ final class PublicServicesCatalog
             ],
             [
                 'id' => 'default-project-management-site-supervision',
-                'title' => 'Project Management and Site Supervision',
+                'title' => 'Project Management',
                 'description' => 'Active oversight from foundation to finish. We coordinate delivery, monitor costs and progress, and check construction against the agreed drawings and specifications.',
                 'image' => '/assets/images/service-pm.jpg',
                 'items' => [
@@ -96,6 +95,19 @@ final class PublicServicesCatalog
                     'Independent supervision for clients with their own contractor',
                 ],
                 'sort_order' => 6,
+            ],
+            [
+                'id' => 'default-cost-estimates',
+                'title' => 'Cost Estimates',
+                'description' => 'We prepare practical construction cost estimates to help you plan your budget, compare options and make informed decisions before work begins.',
+                'image' => '/assets/images/service-masterplan.jpg',
+                'items' => [
+                    'Early-stage budget estimates',
+                    'Bills of quantities and material takeoffs',
+                    'Cost comparisons for design and material options',
+                    'Tender cost review and budget guidance',
+                ],
+                'sort_order' => 7,
             ],
         ];
     }
@@ -127,5 +139,9 @@ final class PublicServicesCatalog
 
         return array_merge($defaults, $custom);
     }
-}
 
+    public static function findDefault(string $id): ?array
+    {
+        return collect(self::defaults())->firstWhere('id', $id);
+    }
+}

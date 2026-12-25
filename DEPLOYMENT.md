@@ -1,5 +1,7 @@
 # cPanel deployment
 
+For GitHub builds and routine cPanel deployments, follow [Deploy Kwings from GitHub to cPanel](GITHUB-CPANEL-DEPLOYMENT.md). The ZIP instructions below remain available for first-time setup and manual recovery.
+
 This application uses Laravel 13, Inertia 2, React 19, and Vite 8. Laravel handles the routes and server-side page props; React pages are built into `public/build/`. The cPanel package includes those prebuilt assets and a production-only `vendor/` directory, so the server needs PHP but not Node.js, npm, or Composer.
 
 ## Build and package locally

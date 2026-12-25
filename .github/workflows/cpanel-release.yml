@@ -1,0 +1,40 @@
+name: Build cPanel release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cpanel-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, fileinfo, curl, xml, bcmath
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install production PHP dependencies
+        run: |
+          rm -rf vendor
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Publish release branch
+        run: bash deployment/build-cpanel-release.sh

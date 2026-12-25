@@ -10,8 +10,9 @@ import InsightsRenderer from '../../Components/InsightsRenderer';
 import { extractHeadings } from '../../lib/insights';
 import { Post } from '../../types/models';
 import ContentSkeleton from '../../Components/ContentSkeleton';
+import InsightEngagement from '../../Components/InsightEngagement';
 
-export default function Show({ post, related = [], dataAvailable = true }: { post: Post | null; related?: Post[]; dataAvailable?: boolean }) {
+export default function Show({ post, related = [], likesCount = 0, dataAvailable = true }: { post: Post | null; related?: Post[]; likesCount?: number; dataAvailable?: boolean }) {
     if (!dataAvailable || !post) return <PublicLayout><main className="min-h-screen bg-[#F7F5EF] px-6 py-20"><div className="mx-auto max-w-6xl"><BackButton href="/insights" label="Back to Insights"/><div className="mt-10"><ContentSkeleton count={1} className="text-gray-800" /></div></div></main></PublicLayout>;
     const accentColor = post.accent_color || '#B23A48';
     const headings = extractHeadings(post.content);
@@ -44,6 +45,7 @@ export default function Show({ post, related = [], dataAvailable = true }: { pos
                 </div>
 
                 <footer className="mx-auto max-w-4xl space-y-16 px-6 pb-24 sm:px-8">
+                    <InsightEngagement key={post.id} slug={post.slug} initialComments={post.comments ?? []} initialLikesCount={likesCount} />
                     <InsightsAuthorCard author={author} />
                     <InsightsRelatedPosts posts={related} />
                     <div className="pt-4 text-center">

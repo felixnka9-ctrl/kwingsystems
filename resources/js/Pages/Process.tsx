@@ -1,1 +1,12 @@
-import RemoteProcessScrollStepper from '../Components/RemoteProcessScrollStepper'; import PublicLayout from '../Layouts/PublicLayout'; import ServiceHeader from '../Components/ServiceHeader'; export default function Process(){return <PublicLayout><ServiceHeader eyebrow="How we work" title="A clear path from vision to reality." description="We make decisions visible, coordinate every discipline, and keep the work moving."/><RemoteProcessScrollStepper/></PublicLayout>}
+import RemoteProcessScrollStepper from '../Components/RemoteProcessScrollStepper';
+import PublicLayout from '../Layouts/PublicLayout';
+import ServiceHeader from '../Components/ServiceHeader';
+
+export default function Process() {
+    return (
+        <PublicLayout>
+            <ServiceHeader eyebrow="How we work" title="Our Process" />
+            <RemoteProcessScrollStepper />
+        </PublicLayout>
+    );
+}

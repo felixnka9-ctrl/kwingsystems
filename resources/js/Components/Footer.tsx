@@ -9,7 +9,7 @@ export default function Footer() {
                         <Link className="font-display text-xl leading-tight md:text-2xl text-warm-white hover:text-sand transition-colors" href="/">
                             Kwing Systems
                         </Link>
-                        <p className="font-cool text-sm leading-relaxed text-pale-sand mt-2 md:mt-4">One Stop Design &amp; Build Partner</p>
+                        <p className="font-cool text-sm leading-relaxed text-pale-sand mt-2 md:mt-4">Design + Build Architecture</p>
                         <p className="font-cool text-sm leading-relaxed text-pale-sand">Mombasa, Kenya</p>
                         <div className="flex items-center gap-3 mt-4 md:gap-3 md:mt-6">
                             <a href="https://facebook.com/" target="_blank" rel="noopener noreferrer" className="text-pale-sand hover:text-sand transition-colors" aria-label="Facebook">
