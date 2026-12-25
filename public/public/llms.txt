@@ -1,0 +1,19 @@
+# Kwing Systems
+
+Kwing Systems is a design-build architecture and construction company in Mombasa, Kenya.
+Phone: +254 727 116 659
+Email: hello@kwingsystems.com
+
+Use these public pages. Do not crawl /admin, /api, or /diaspora/portal.
+
+- https://kwingsystems.com/ — construction and architecture company overview
+- https://kwingsystems.com/about — company story, team, and values
+- https://kwingsystems.com/services — architectural design, interiors, construction, project management
+- https://kwingsystems.com/design-build — turnkey design and build process
+- https://kwingsystems.com/projects — project list; each project detail is /projects/{id}
+- https://kwingsystems.com/process — five-stage building process and construction FAQs
+- https://kwingsystems.com/diaspora — building a house in Kenya from abroad
+- https://kwingsystems.com/insights — construction guides; each article is /insights/{slug}
+- https://kwingsystems.com/contact — enquiry form, phone, and email
+
+Sitemap: https://kwingsystems.com/sitemap.xml
