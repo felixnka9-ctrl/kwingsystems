@@ -82,7 +82,7 @@ export default function Footer() {
 
                 <div className="mt-8 md:mt-16 pt-5 md:pt-8 border-t border-charcoal">
                     <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:items-center sm:gap-2">
-                        <p className="font-cool text-xs md:text-xs text-pale-sand">© {new Date().getFullYear()} Kwing Systems. All rights reserved.</p>
+                        <p className="font-cool text-xs md:text-xs text-pale-sand">© 2027 Kwing Systems. All rights reserved.</p>
                         <div className="flex items-center gap-5 md:gap-6">
                             <Link className="font-cool text-xs md:text-xs text-pale-sand hover:text-warm-white transition-colors" href="/privacy"><span className="md:hidden">Privacy</span><span className="hidden md:inline">Privacy Policy</span></Link>
                             <Link className="font-cool text-xs md:text-xs text-pale-sand hover:text-warm-white transition-colors" href="/terms"><span className="md:hidden">Terms</span><span className="hidden md:inline">Terms of Service</span></Link>

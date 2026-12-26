@@ -56,4 +56,4 @@ The task requires an existing live `.env` and stops on command failure. It does 
 
 ## Git tracking
 
-`vendor/` is ignored on `main` and deliberately included in the generated release branch. The workflow builds `public/build/` afresh even though the repository also tracks it on `main`. The initial removal of previously tracked `vendor/` files from Git's index is included with this setup. Local files remain in place. Never commit the production `.env`, database exports or customer uploads.
+`vendor/` and `public/build/` are ignored on `main` and included in the generated release branch. GitHub Actions installs PHP dependencies and builds the frontend afresh. Local build files remain in place. Never commit the production `.env`, database exports or customer uploads.
