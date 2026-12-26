@@ -13,7 +13,9 @@ mkdir -p "$stage_dir/vendor" "$stage_dir/public/build"
 rsync -a "$source_dir/vendor/" "$stage_dir/vendor/"
 rsync -a --delete "$source_dir/public/build/" "$stage_dir/public/build/"
 mkdir -p "$stage_dir"/storage/{app/private,app/public,framework/cache/data,framework/cache/locks,framework/sessions,framework/views,logs} "$stage_dir/bootstrap/cache"
-touch "$stage_dir/bootstrap/cache/.gitignore"
+for directory in storage/app/private storage/app/public storage/framework/cache/data storage/framework/cache/locks storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do
+    cp "$source_dir/$directory/.gitkeep" "$stage_dir/$directory/.gitkeep"
+done
 
 python3 - "$stage_dir" <<'PY'
 import json
