@@ -149,8 +149,9 @@
 
 .navigation-loading__badge {
   position: fixed;
-  top: 5rem;
-  right: 1.25rem;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
   display: flex;
   align-items: center;
   gap: 0.55rem;
