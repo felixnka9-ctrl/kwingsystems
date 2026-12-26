@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110" fill="none">
+  <style>
+    .drawing { stroke: #d2b896; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .stage { stroke-dasharray: 1; stroke-dashoffset: 0; }
+    .foundation { animation: foundation 1.8s ease-in-out infinite; }
+    .first { animation: first 1.8s ease-in-out infinite; }
+    .second { animation: second 1.8s ease-in-out infinite; }
+    .third { animation: third 1.8s ease-in-out infinite; }
+    .roof { animation: roof 1.8s ease-in-out infinite; }
+    .facade { animation: facade 1.8s ease-in-out infinite; }
+    @keyframes foundation {
+      0% { opacity: 0; stroke-dashoffset: 1; }
+      12%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @keyframes first {
+      0%, 8% { opacity: 0; stroke-dashoffset: 1; }
+      27%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @keyframes second {
+      0%, 23% { opacity: 0; stroke-dashoffset: 1; }
+      43%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @keyframes third {
+      0%, 39% { opacity: 0; stroke-dashoffset: 1; }
+      59%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @keyframes roof {
+      0%, 55% { opacity: 0; stroke-dashoffset: 1; }
+      73%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @keyframes facade {
+      0%, 69% { opacity: 0; stroke-dashoffset: 1; }
+      87%, 92% { opacity: 1; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stage { animation: none; stroke-dashoffset: 0; opacity: 1; }
+    }
+  </style>
+  <g class="drawing">
+    <g class="stage foundation">
+      <path pathLength="1" d="M17 82 59 66 105 82 63 100Z M17 82v4l46 17 42-18v-3 M63 100v3"/>
+    </g>
+    <g class="stage first">
+      <path pathLength="1" d="M24 80V62l39 14 35-16v18 M63 94V76 M43 87V69 M80 86V68 M98 78 63 94 24 80"/>
+    </g>
+    <g class="stage second">
+      <path pathLength="1" d="M24 62v-4l35-15 39 14v3L63 76 24 62 M24 58l39 14 35-15 M63 72v4 M24 58V44l39 14 35-16v15 M63 72V58 M43 69V51 M80 68V50"/>
+    </g>
+    <g class="stage third">
+      <path pathLength="1" d="M24 44v-4l35-15 39 14v3L63 58 24 44 M24 40l39 14 35-15 M63 54v4 M24 40V26l39 14 35-16v15 M63 54V40 M43 51V33 M80 50V32"/>
+    </g>
+    <g class="stage roof">
+      <path pathLength="1" d="M24 26v-4L59 7l39 14v3L63 40 24 26 M24 22l39 14 35-15 M63 36v4 M34 22 59 12l29 10-25 11Z"/>
+    </g>
+    <g class="stage facade" stroke-width="1.25">
+      <path pathLength="1" d="M29 77V66l9 3v11Z M47 84V72l11 4v12Z M68 89V78l8-4v12Z M85 81V70l8-4v12Z M29 55V48l9 3v8Z M47 64V54l11 4v10Z M68 68V58l8-4v10Z M85 59V50l8-4v9Z M29 37v-7l9 3v8Z M47 46V36l11 4v10Z M68 49V39l8-4v10Z M85 40v-9l8-4v9Z"/>
+    </g>
+  </g>
+</svg>

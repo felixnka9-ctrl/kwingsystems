@@ -46,10 +46,7 @@ export default function NavigationLoading() {
                 <span />
             </div>
             <div className="navigation-loading__badge" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none" className="navigation-loading__drawing">
-                    <path d="M5 33V17L20 6l15 11v16H5Z" />
-                    <path d="M12 33V20l8-6 8 6v13M20 14v19M5 25h30" />
-                </svg>
+                <img src="/building-loader.svg" alt="" className="navigation-loading__drawing" />
                 <span>Loading</span>
             </div>
         </div>
