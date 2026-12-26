@@ -167,28 +167,14 @@
 }
 
 .navigation-loading__drawing {
-  width: 1.65rem;
-  height: 1.65rem;
-  stroke: #d2b896;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.navigation-loading__drawing path {
-  stroke-dasharray: 100;
-  animation: loading-draw 2s ease-in-out infinite;
+  width: 3rem;
+  height: 2.75rem;
+  object-fit: contain;
 }
 
 @keyframes navigation-progress {
   from { transform: translateX(-100%); }
   to { transform: translateX(290%); }
-}
-
-@keyframes loading-draw {
-  0%, 100% { stroke-dashoffset: 0; opacity: 1; }
-  45% { stroke-dashoffset: 100; opacity: 0.5; }
-  80% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @keyframes loading-badge-in {
@@ -199,7 +185,6 @@
 @media (prefers-reduced-motion: reduce) {
   .loading-shimmer,
   .navigation-loading__track span,
-  .navigation-loading__drawing path,
   .navigation-loading__badge {
     animation: none;
   }
