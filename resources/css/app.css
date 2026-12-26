@@ -1,6 +1,119 @@
 @import "tailwindcss" source(none);
 @source "../js";
 
+.process-stepper {
+  --process-card-width: min(calc(100vw - 32px), 720px);
+}
+
+.process-heading {
+  padding-block: clamp(2rem, 5vh, 4rem) 1rem;
+}
+
+.process-panel {
+  position: sticky;
+  top: var(--process-nav-height, 64px);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--process-nav-height, 64px));
+  padding-block: 1rem 1.5rem;
+}
+
+.process-navigation {
+  flex: none;
+}
+
+.process-viewport {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding-block: clamp(1rem, 2.5vh, 1.5rem);
+}
+
+.process-track {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  width: max-content;
+  height: 100%;
+  padding-inline: calc((var(--process-width, 100vw) - var(--process-card-width)) / 2);
+  will-change: transform;
+}
+
+.process-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--process-card-width);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid rgb(210 184 150 / 45%);
+  border-radius: 1.5rem;
+  background: #1f2c3d;
+  opacity: 0.82;
+  transition: opacity 140ms ease-out;
+  scrollbar-width: thin;
+}
+
+.process-card > div {
+  flex-shrink: 0;
+}
+
+.process-card.is-active {
+  opacity: 1;
+  box-shadow: 0 0 0 1px rgb(210 184 150 / 30%), 0 12px 32px rgb(0 0 0 / 15%);
+}
+
+.process-summary {
+  padding-top: 1.5rem;
+}
+
+.process-scene {
+  height: calc(100dvh - var(--process-nav-height, 64px) + 275vh);
+}
+
+@media (min-width: 1024px) {
+  .process-stepper {
+    --process-card-width: min(58vw, 760px);
+  }
+}
+
+@media (max-height: 800px) {
+  .process-panel {
+    padding-block: 0.5rem;
+  }
+
+  .process-viewport {
+    padding-block: 1rem;
+  }
+
+  .process-card {
+    padding: clamp(0.875rem, 2.5vh, 1.25rem);
+  }
+
+  .process-card h3 {
+    font-size: clamp(1.125rem, 3.2vh, 1.5rem);
+  }
+
+  .process-card ul {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-card {
+    transition: none;
+  }
+}
+
 .loading-shimmer {
   background-color: color-mix(in srgb, currentColor 9%, transparent);
   background-image: linear-gradient(105deg, transparent 25%, color-mix(in srgb, currentColor 12%, transparent) 48%, transparent 72%);
