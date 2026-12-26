@@ -1,6 +1,101 @@
 @import "tailwindcss" source(none);
 @source "../js";
 
+.loading-shimmer {
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+  background-image: linear-gradient(105deg, transparent 25%, color-mix(in srgb, currentColor 12%, transparent) 48%, transparent 72%);
+  background-size: 220% 100%;
+  animation: loading-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes loading-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -100% 0; }
+}
+
+.navigation-loading {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.navigation-loading__track {
+  height: 3px;
+  overflow: hidden;
+  background: rgb(210 184 150 / 20%);
+}
+
+.navigation-loading__track span {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #d2b896 45%, #fff0d9 70%, #d2b896);
+  animation: navigation-progress 1.3s ease-in-out infinite;
+}
+
+.navigation-loading__badge {
+  position: fixed;
+  top: 5rem;
+  right: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgb(210 184 150 / 35%);
+  border-radius: 999px;
+  background: #121a2d;
+  color: #e6e0da;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgb(18 26 45 / 18%);
+  animation: loading-badge-in 180ms ease-out both;
+}
+
+.navigation-loading__drawing {
+  width: 1.65rem;
+  height: 1.65rem;
+  stroke: #d2b896;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.navigation-loading__drawing path {
+  stroke-dasharray: 100;
+  animation: loading-draw 2s ease-in-out infinite;
+}
+
+@keyframes navigation-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@keyframes loading-draw {
+  0%, 100% { stroke-dashoffset: 0; opacity: 1; }
+  45% { stroke-dashoffset: 100; opacity: 0.5; }
+  80% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes loading-badge-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-shimmer,
+  .navigation-loading__track span,
+  .navigation-loading__drawing path,
+  .navigation-loading__badge {
+    animation: none;
+  }
+
+  .navigation-loading__track span {
+    width: 100%;
+  }
+}
+
 /* eslint-disable-next-line at-rule-no-unknown -- Tailwind CSS v4 @theme directive */
 @theme {
   --color-deep-navy: #121A2D;
