@@ -7,6 +7,10 @@ use Illuminate\Support\Collection;
 
 final class PublicServicesCatalog
 {
+    private const REMOVED_TITLES = [
+        'master planning and development advisory',
+    ];
+
     /**
      * The public services that are part of the website by default.
      *
@@ -57,19 +61,6 @@ final class PublicServicesCatalog
                 'sort_order' => 3,
             ],
             [
-                'id' => 'default-master-planning-development-advisory',
-                'title' => 'Master Planning and Development Advisory',
-                'description' => 'We help landowners and investors turn development ideas into practical plans, balancing land potential, infrastructure and investment goals while respecting the coastal landscape and surrounding communities.',
-                'image' => '/assets/images/service-masterplan.jpg',
-                'items' => [
-                    'Site analysis and feasibility studies',
-                    'Land-use planning and development phasing',
-                    'Infrastructure planning and environmental assessment coordination',
-                    'Concept costing and highest-and-best-use studies',
-                ],
-                'sort_order' => 4,
-            ],
-            [
                 'id' => 'default-construction-build',
                 'title' => 'Construction',
                 'description' => 'One coordinated team, from design to completed space. Our design-build approach provides a single point of accountability, with close attention to workmanship and the agreed design.',
@@ -80,7 +71,7 @@ final class PublicServicesCatalog
                     'Residential, commercial and hospitality construction',
                     'Defects follow-up after handover',
                 ],
-                'sort_order' => 5,
+                'sort_order' => 4,
             ],
             [
                 'id' => 'default-project-management-site-supervision',
@@ -94,7 +85,7 @@ final class PublicServicesCatalog
                     'Site reports, quality checks and snagging before handover',
                     'Independent supervision for clients with their own contractor',
                 ],
-                'sort_order' => 6,
+                'sort_order' => 5,
             ],
             [
                 'id' => 'default-cost-estimates',
@@ -107,7 +98,7 @@ final class PublicServicesCatalog
                     'Cost comparisons for design and material options',
                     'Tender cost review and budget guidance',
                 ],
-                'sort_order' => 7,
+                'sort_order' => 6,
             ],
         ];
     }
@@ -122,7 +113,9 @@ final class PublicServicesCatalog
 
         $custom = $customServices
             ->reject(function (Service $service) use ($defaultTitles): bool {
-                return in_array(mb_strtolower(trim($service->title)), $defaultTitles, true);
+                $title = mb_strtolower(trim($service->title));
+
+                return self::isRemovedTitle($title) || in_array($title, $defaultTitles, true);
             })
             ->values()
             ->map(function (Service $service, int $index): array {
@@ -138,6 +131,11 @@ final class PublicServicesCatalog
             ->all();
 
         return array_merge($defaults, $custom);
+    }
+
+    public static function isRemovedTitle(string $title): bool
+    {
+        return in_array(mb_strtolower(trim($title)), self::REMOVED_TITLES, true);
     }
 
     public static function findDefault(string $id): ?array

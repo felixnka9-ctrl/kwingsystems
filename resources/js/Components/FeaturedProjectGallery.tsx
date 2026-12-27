@@ -75,7 +75,7 @@ export default function FeaturedProjectGallery({ url }: { url: string }) {
 
     if (projects === null) {
         return (
-            <div role="status" aria-label="Loading featured projects" aria-busy="true" className="grid min-w-0 grid-flow-col auto-cols-[85%] gap-3 overflow-hidden sm:auto-cols-[calc((100%-0.75rem)/2)] lg:auto-cols-[calc((100%-1.5rem)/3)]">
+            <div role="status" aria-label="Loading featured projects" aria-busy="true" className="grid min-w-0 grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 overflow-hidden lg:auto-cols-[calc((100%-1.5rem)/3)]">
                 {[0, 1, 2].map(index => <SkeletonBlock key={index} className="aspect-square rounded-xl" />)}
             </div>
         );
@@ -85,13 +85,13 @@ export default function FeaturedProjectGallery({ url }: { url: string }) {
     return (
         <div className="min-w-0">
             <div ref={trackRef} id="featured-project-cards" role="region" aria-label="Featured projects" tabIndex={0}
-                className="featured-projects-track grid snap-x snap-mandatory grid-flow-col auto-cols-[85%] gap-3 overflow-x-auto pb-2 sm:auto-cols-[calc((100%-0.75rem)/2)] lg:auto-cols-[calc((100%-1.5rem)/3)]">
+                className="featured-projects-track grid snap-x snap-mandatory grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 overflow-x-auto pb-2 lg:auto-cols-[calc((100%-1.5rem)/3)]">
                 {projects.map(project => (
                     <a key={project.id} href={project.href} className="group relative flex aspect-square snap-start items-end overflow-hidden rounded-xl bg-charcoal text-white focus-visible:outline-offset-[-3px]">
                         <img src={getImageUrl(project.image)} loading="lazy" alt="" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                        <div className="relative flex w-full items-end justify-between gap-2 bg-linear-to-t from-black/95 via-black/60 to-transparent px-4 pt-16 pb-4">
-                            <div><h3 className="font-semibold leading-tight">{project.title}</h3><p className="text-sm">{project.location}</p></div>
-                            <ArrowRight className="size-8 shrink-0 rounded-full border border-sand p-1.5 text-sand" />
+                        <div className="relative flex w-full items-end justify-between gap-1.5 bg-linear-to-t from-black/95 via-black/60 to-transparent px-3 pt-12 pb-3 sm:gap-2 sm:px-4 sm:pt-16 sm:pb-4">
+                            <div><h3 className="text-sm font-semibold leading-tight sm:text-base">{project.title}</h3><p className="text-xs sm:text-sm">{project.location}</p></div>
+                            <ArrowRight className="size-7 shrink-0 rounded-full border border-sand p-1.5 text-sand sm:size-8" />
                         </div>
                     </a>
                 ))}

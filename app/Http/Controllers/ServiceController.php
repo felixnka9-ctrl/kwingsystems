@@ -25,7 +25,10 @@ class ServiceController extends Controller
 
         $result = DbSafe::attempt(fn () => Service::query()->whereKey($service)->first(), null);
         if ($result['available']) {
-            abort_unless($result['value'], 404);
+            abort_unless(
+                $result['value'] && ! PublicServicesCatalog::isRemovedTitle($result['value']->title),
+                404,
+            );
         }
 
         return Inertia::render('Services/Show', ['service' => $result['value'], 'dataAvailable' => $result['available']]);
