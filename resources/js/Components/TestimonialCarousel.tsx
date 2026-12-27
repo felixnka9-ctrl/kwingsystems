@@ -26,15 +26,15 @@ export default function TestimonialCarousel({ testimonials }: TestimonialCarouse
     const currentFont = fonts[currentIndex % fonts.length];
 
     return (
-        <section className="relative overflow-hidden bg-[#121A2D] px-4 py-8 sm:px-6 sm:py-24 lg:px-12 lg:py-32">
+        <section className="relative overflow-hidden bg-[#121A2D] px-4 py-6 sm:px-6 sm:py-8 lg:px-12 lg:py-10">
             <div className="relative mx-auto max-w-6xl text-center">
                 <div
                     key={currentIndex}
-                    className="relative mx-auto w-1/2 rounded-xl border-2 border-[#D2B896] bg-white p-2 shadow-lg transition-opacity duration-1000 sm:w-[66vw] sm:max-w-[520px] sm:rounded-2xl sm:border-4 sm:p-6 lg:p-9"
+                    className="relative mx-auto w-[min(90%,620px)] rounded-xl border-2 border-[#D2B896] bg-white p-4 shadow-lg transition-opacity duration-1000 sm:rounded-2xl sm:border-4 sm:p-5"
                 >
-                    <span className="absolute -top-1 left-3 font-serif text-lg leading-none text-[#0F6E56]/25 sm:left-7 sm:text-6xl">&ldquo;</span>
+                    <span className="absolute -top-1 left-3 font-serif text-lg leading-none text-[#0F6E56]/25 sm:left-5 sm:text-4xl">&ldquo;</span>
 
-                    <blockquote className={`mt-1 mb-2 text-[10px] leading-snug text-neutral-800 sm:mt-3 sm:mb-5 sm:text-[17px] sm:leading-relaxed ${currentFont}`}>
+                    <blockquote className={`mt-2 mb-3 px-2 text-sm leading-snug text-neutral-800 sm:mt-2 sm:mb-4 sm:text-[15px] sm:leading-snug ${currentFont}`}>
                         {currentTestimonial.content}
                     </blockquote>
 
@@ -49,7 +49,7 @@ export default function TestimonialCarousel({ testimonials }: TestimonialCarouse
                     <div className="absolute -bottom-1.5 left-5 h-3 w-3 rotate-45 rounded-br-sm border-b-2 border-r-2 border-[#D2B896] bg-white sm:-bottom-3.5 sm:left-[60px] sm:h-6 sm:w-6 sm:border-b-4 sm:border-r-4" />
                 </div>
 
-                <div className="mt-4 flex justify-center gap-2 sm:mt-8">
+                <div className="mt-3 flex justify-center gap-2 sm:mt-4">
                     {testimonials.map((testimonial, index) => (
                         <button
                             key={testimonial.id}
