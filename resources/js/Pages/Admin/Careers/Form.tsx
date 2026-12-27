@@ -1,6 +1,6 @@
-import { type FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Plus, Save, X } from 'lucide-react';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
 type JobFields = {
@@ -34,10 +34,147 @@ const listFields = [
     { name: 'questions', label: 'Application questions' },
 ] as const;
 
+type ListFieldName = typeof listFields[number]['name'];
+type SelectFieldName = 'department' | 'location' | 'employment_type' | 'level' | 'experience_years';
+type SelectOption = { value: string; label: string };
+
+const selectFields: Record<SelectFieldName, { label: string; options: SelectOption[] }> = {
+    department: {
+        label: 'Department',
+        options: [
+            { value: 'Architecture & Design', label: 'Architecture & Design' },
+            { value: 'Interior Design', label: 'Interior Design' },
+            { value: 'Construction', label: 'Construction' },
+            { value: 'Project Management', label: 'Project Management' },
+            { value: 'Finance & Administration', label: 'Finance & Administration' },
+            { value: 'Business Development', label: 'Business Development' },
+        ],
+    },
+    location: {
+        label: 'Location',
+        options: [
+            { value: 'Mombasa, Kenya', label: 'Mombasa, Kenya' },
+            { value: 'Nairobi, Kenya', label: 'Nairobi, Kenya' },
+            { value: 'Kenya (Coastal Region)', label: 'Kenya (Coastal Region)' },
+            { value: 'Remote', label: 'Remote' },
+        ],
+    },
+    employment_type: {
+        label: 'Employment type',
+        options: [
+            { value: 'Full time', label: 'Full time' },
+            { value: 'Part time', label: 'Part time' },
+            { value: 'Contract', label: 'Contract' },
+            { value: 'Internship', label: 'Internship' },
+            { value: 'Temporary', label: 'Temporary' },
+        ],
+    },
+    level: {
+        label: 'Experience level',
+        options: [
+            { value: 'Internship / trainee', label: 'Internship / trainee' },
+            { value: 'Entry level', label: 'Entry level' },
+            { value: 'Mid level', label: 'Mid level' },
+            { value: 'Senior level', label: 'Senior level' },
+            { value: 'Lead', label: 'Lead' },
+            { value: 'Manager', label: 'Manager' },
+            { value: 'Director', label: 'Director' },
+            { value: 'Executive', label: 'Executive' },
+        ],
+    },
+    experience_years: {
+        label: 'Years of experience',
+        options: [
+            { value: 'No experience required', label: 'No experience required' },
+            { value: '0–1 years', label: '0–1 years' },
+            { value: '1–3 years', label: '1–3 years' },
+            { value: '3–5 years', label: '3–5 years' },
+            { value: '5–10 years', label: '5–10 years' },
+            { value: '10+ years', label: '10+ years' },
+        ],
+    },
+};
+
+const customValue = '__custom__';
+const legacyLevelLabels: Record<string, string> = {
+    INTERNSHIP: 'Internship / trainee',
+    ENTRY_LEVEL: 'Entry level',
+    MID_LEVEL: 'Mid level',
+    SENIOR_LEVEL: 'Senior level',
+    LEAD: 'Lead',
+    MANAGER: 'Manager',
+    DIRECTOR: 'Director',
+    EXECUTIVE: 'Executive',
+};
+
 const inputClassName = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#B7976C] focus:ring-4 focus:ring-[#B7976C]/10';
+
+function ListInput({ label, hint, value, error, onChange }: { label: string; hint: string; value: string; error?: string; onChange: (value: string) => void }) {
+    const [draft, setDraft] = useState('');
+    const items = value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+
+    const addItems = () => {
+        const nextItems = draft.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+        if (!nextItems.length) return;
+
+        onChange([...items, ...nextItems].join('\n'));
+        setDraft('');
+    };
+
+    const removeItem = (itemIndex: number) => {
+        onChange(items.filter((_, index) => index !== itemIndex).join('\n'));
+    };
+
+    return (
+        <div className="block text-sm font-semibold text-slate-700">
+            <span>{label}<span className="ml-1 font-normal text-slate-400">(optional)</span></span>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start">
+                <textarea
+                    rows={2}
+                    value={draft}
+                    onChange={(event) => setDraft(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault();
+                            addItems();
+                        }
+                    }}
+                    aria-label={`${label} item text`}
+                    className="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#B7976C] focus:ring-4 focus:ring-[#B7976C]/10"
+                    placeholder="Type one item, then press Enter to add it"
+                />
+                <button type="button" onClick={addItems} disabled={!draft.trim()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F7F3ED] px-4 py-3 text-sm font-semibold text-[#735A39] transition hover:bg-[#EFE5D7] disabled:cursor-not-allowed disabled:opacity-50">
+                    <Plus className="size-4" /> Add
+                </button>
+            </div>
+            <p className="mt-1.5 text-xs font-normal text-slate-400">{hint}</p>
+            {items.length > 0 && (
+                <ul className="mt-3 space-y-2" aria-label={`${label} added items`}>
+                    {items.map((item, index) => (
+                        <li key={`${index}-${item}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-700">
+                            <span className="min-w-0 whitespace-pre-wrap break-words">{item}</span>
+                            <button type="button" onClick={() => removeItem(index)} aria-label={`Remove ${label.toLowerCase()} item ${index + 1}`} className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                                <X className="size-4" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {error && <span className="mt-1.5 block text-xs font-medium text-rose-600">{error}</span>}
+        </div>
+    );
+}
 
 export default function Form({ job, defaultExpiresAt }: JobFormProps) {
     const editing = Boolean(job?.id);
+    const [customFields, setCustomFields] = useState<Set<SelectFieldName>>(() => new Set(
+        (Object.keys(selectFields) as SelectFieldName[]).filter((name) => {
+            const value = job?.[name];
+            const normalizedValue = name === 'level' && value ? legacyLevelLabels[value] || value : value;
+
+            return Boolean(value) && !selectFields[name].options.some((option) => option.value === normalizedValue);
+        }),
+    ));
     const form = useForm<JobFields>({
         id: job?.id || '',
         title: job?.title || '',
@@ -45,7 +182,7 @@ export default function Form({ job, defaultExpiresAt }: JobFormProps) {
         location: job?.location || '',
         employment_type: job?.employment_type || 'Full time',
         salary_range: job?.salary_range || '',
-        level: job?.level || 'MID_LEVEL',
+        level: job?.level ? legacyLevelLabels[job.level] || job.level : 'Mid level',
         education_requirements: job?.education_requirements || '',
         experience_years: job?.experience_years || '',
         summary: job?.summary || '',
@@ -66,7 +203,7 @@ export default function Form({ job, defaultExpiresAt }: JobFormProps) {
         }
     };
 
-    const textField = (name: Exclude<keyof JobFields, 'id' | 'status' | 'education_requirements' | 'summary' | 'description' | 'requirements' | 'responsibilities' | 'questions' | 'expires_at'>, label: string, required = true) => (
+    const textField = (name: 'title' | 'salary_range', label: string, required = true) => (
         <label key={name} className="block text-sm font-semibold text-slate-700">
             {label}{!required && <span className="ml-1 font-normal text-slate-400">(optional)</span>}
             <input
@@ -79,17 +216,71 @@ export default function Form({ job, defaultExpiresAt }: JobFormProps) {
         </label>
     );
 
-    const textareaField = (name: typeof listFields[number]['name'], label: string, hint: string) => (
+    const selectField = (name: SelectFieldName) => {
+        const { label, options } = selectFields[name];
+        const isCustom = customFields.has(name);
+
+        return (
+            <label key={name} className="block text-sm font-semibold text-slate-700">
+                {label}{name === 'experience_years' && <span className="ml-1 font-normal text-slate-400">(optional)</span>}
+                <select
+                    value={isCustom ? customValue : form.data[name]}
+                    onChange={(event) => {
+                        if (event.currentTarget.value === customValue) {
+                            setCustomFields((current) => new Set(current).add(name));
+                            form.setData(name, '');
+                            return;
+                        }
+
+                        setCustomFields((current) => {
+                            const next = new Set(current);
+                            next.delete(name);
+                            return next;
+                        });
+                        form.setData(name, event.currentTarget.value);
+                    }}
+                    required={name !== 'experience_years' && !isCustom}
+                    className={inputClassName}
+                >
+                    <option value="">Choose {label.toLowerCase()}</option>
+                    {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    <option value={customValue}>Other — enter a custom value</option>
+                </select>
+                {isCustom && (
+                    <input
+                        value={form.data[name]}
+                        onChange={(event) => form.setData(name, event.currentTarget.value)}
+                        required={name !== 'experience_years'}
+                        placeholder={`Enter ${label.toLowerCase()}`}
+                        className={inputClassName}
+                    />
+                )}
+                {form.errors[name] && <span className="mt-1.5 block text-xs font-medium text-rose-600">{form.errors[name]}</span>}
+            </label>
+        );
+    };
+
+    const listInput = (name: ListFieldName, label: string, hint: string) => (
+        <ListInput
+            key={name}
+            label={label}
+            hint={hint}
+            value={form.data[name]}
+            error={form.errors[name]}
+            onChange={(value) => form.setData(name, value)}
+        />
+    );
+
+    const textareaField = (name: 'summary' | 'description', label: string, rows: number, required = true) => (
         <label key={name} className="block text-sm font-semibold text-slate-700">
-            {label}<span className="ml-1 font-normal text-slate-400">(optional)</span>
+            {label}{!required && <span className="ml-1 font-normal text-slate-400">(optional)</span>}
             <textarea
-                rows={4}
+                rows={rows}
                 value={form.data[name]}
                 onChange={(event) => form.setData(name, event.currentTarget.value)}
+                required={required}
                 className={`${inputClassName} resize-y leading-relaxed`}
-                placeholder="One item per line"
             />
-            <span className="mt-1.5 block text-xs font-normal text-slate-400">{hint}</span>
             {form.errors[name] && <span className="mt-1.5 block text-xs font-medium text-rose-600">{form.errors[name]}</span>}
         </label>
     );
@@ -115,40 +306,32 @@ export default function Form({ job, defaultExpiresAt }: JobFormProps) {
                         </div>
                         <div className="grid gap-5 sm:grid-cols-2">
                             {textField('title', 'Job title')}
-                            {textField('department', 'Department')}
-                            {textField('location', 'Location')}
-                            {textField('employment_type', 'Employment type')}
+                            {selectField('department')}
+                            {selectField('location')}
+                            {selectField('employment_type')}
                             {textField('salary_range', 'Salary range', false)}
-                            {textField('level', 'Experience level')}
-                            {textField('experience_years', 'Years of experience', false)}
+                            {selectField('level')}
+                            {selectField('experience_years')}
                             <label className="block text-sm font-semibold text-slate-700">
                                 Application deadline
                                 <input type="datetime-local" required value={form.data.expires_at} onChange={(event) => form.setData('expires_at', event.currentTarget.value)} className={inputClassName} />
                                 {form.errors.expires_at && <span className="mt-1.5 block text-xs font-medium text-rose-600">{form.errors.expires_at}</span>}
                             </label>
                         </div>
-                        <label className="block text-sm font-semibold text-slate-700">
-                            Short summary
-                            <textarea required rows={3} value={form.data.summary} onChange={(event) => form.setData('summary', event.currentTarget.value)} className={`${inputClassName} resize-y leading-relaxed`} />
-                            {form.errors.summary && <span className="mt-1.5 block text-xs font-medium text-rose-600">{form.errors.summary}</span>}
-                        </label>
-                        <label className="block text-sm font-semibold text-slate-700">
-                            Full description
-                            <textarea required rows={8} value={form.data.description} onChange={(event) => form.setData('description', event.currentTarget.value)} className={`${inputClassName} resize-y leading-relaxed`} />
-                            {form.errors.description && <span className="mt-1.5 block text-xs font-medium text-rose-600">{form.errors.description}</span>}
-                        </label>
+                        {textareaField('summary', 'Short summary', 3)}
+                        {textareaField('description', 'Full description', 8)}
                     </section>
 
                     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
                         <div className="border-b border-slate-100 pb-4">
                             <h2 className="font-display text-xl font-semibold text-[#121A2D]">Qualifications &amp; responsibilities</h2>
-                            <p className="mt-1 text-xs text-slate-500">Enter each point on its own line. Empty lists will not appear on the public post.</p>
+                            <p className="mt-1 text-xs text-slate-500">Add each point as you type. Press Enter or Add, and remove an item any time.</p>
                         </div>
                         <div className="grid gap-x-5 gap-y-5 lg:grid-cols-2">
-                            {textareaField('education_requirements', 'Education requirements', 'Degrees, certifications, or equivalent experience.')}
-                            {textareaField('requirements', 'Requirements', 'Skills and experience applicants should have.')}
-                            {textareaField('responsibilities', 'Responsibilities', 'The main work this role will own.')}
-                            {textareaField('questions', 'Application questions', 'Optional questions applicants should answer.')}
+                            {listInput('education_requirements', 'Education requirements', 'Degrees, certifications, or equivalent experience.')}
+                            {listInput('requirements', 'Requirements', 'Skills and experience applicants should have.')}
+                            {listInput('responsibilities', 'Responsibilities', 'The main work this role will own.')}
+                            {listInput('questions', 'Application questions', 'Optional questions applicants should answer.')}
                         </div>
                     </section>
 
