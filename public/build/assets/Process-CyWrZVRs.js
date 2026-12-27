@@ -1,0 +1,1 @@
+import{t as e}from"./RemoteProcessScrollStepper-Ct7AS5pS.js";import{t}from"./PublicLayout-De-r6cqC.js";import{t as n}from"./ServiceHeader-BTK072D9.js";import{t as r}from"./app-B9msGVg9.js";var i=r();function a(){return(0,i.jsxs)(t,{children:[(0,i.jsx)(n,{eyebrow:`How we work`,title:`Our Process`}),(0,i.jsx)(e,{})]})}export{a as default};

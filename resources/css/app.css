@@ -93,6 +93,14 @@
               url('/assets/images/contact_bg_image.jpg') center / cover;
 }
 
+.featured-projects-track {
+  scrollbar-width: none;
+}
+
+.featured-projects-track::-webkit-scrollbar {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   .landing-services { width: calc(100% - 11rem); }
   .landing-services a + a { border-left: 1px solid rgb(255 255 255 / 30%); }
