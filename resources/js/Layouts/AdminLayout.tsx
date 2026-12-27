@@ -30,6 +30,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
   const [open, setOpen] = useState(false);
   const user = props.auth?.user;
   const careersEnabled = Boolean(props.careersEnabled);
+  const diasporaEnabled = Boolean(props.diasporaEnabled);
   const userRole = (typeof user?.role === 'string' ? user.role : user?.role?.value) || '';
   const pathname = url.split('?')[0].split('#')[0];
 
@@ -47,7 +48,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     { href: '/admin/leads', label: 'Leads', icon: UserRound },
     { href: '/admin/messages', label: 'Inquiries', icon: Mail },
     ...(careersEnabled ? [{ href: '/admin/careers-applications', label: 'Applications', icon: BriefcaseBusiness }] : []),
-    { href: '/admin/diaspora-projects', label: 'Client projects', icon: FolderKanban },
+    ...(diasporaEnabled ? [{ href: '/admin/diaspora-projects', label: 'Client projects', icon: FolderKanban }] : []),
   ];
   const managementLinks: AdminLink[] = [
     { href: siteContentTabs[0].href, label: 'Site content', icon: PanelsTopLeft },

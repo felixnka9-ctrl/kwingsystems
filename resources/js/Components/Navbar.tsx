@@ -13,7 +13,7 @@ const navLinks = [
     { href: '/contact', label: 'Contact' },
 ];
 
-export default function Navbar({ careersEnabled = false }: { careersEnabled?: boolean }) {
+export default function Navbar({ careersEnabled = false, diasporaEnabled = false }: { careersEnabled?: boolean; diasporaEnabled?: boolean }) {
     const { url } = usePage();
     const pathname = url.split('?')[0];
     const isHome = pathname.split('#')[0] === '/';
@@ -52,7 +52,9 @@ export default function Navbar({ careersEnabled = false }: { careersEnabled?: bo
     };
 
     const links = [
-        ...navLinks.slice(0, -1),
+        ...navLinks.slice(0, 6),
+        ...(diasporaEnabled ? [navLinks[6]] : []),
+        ...navLinks.slice(7, -1),
         ...(careersEnabled ? [{ href: '/career', label: 'Careers' }] : []),
         navLinks[navLinks.length - 1],
     ];

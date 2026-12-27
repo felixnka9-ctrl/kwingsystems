@@ -1,12 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { BriefcaseBusiness, CheckCircle2, Layers, Mail, Save, ShieldCheck, Sliders, Users, XCircle } from 'lucide-react';
+import { CheckCircle2, Layers, Mail, Save, ShieldCheck, Sliders, XCircle } from 'lucide-react';
 import AdminLayout from '../../../Layouts/AdminLayout';
 import BackButton from '../../../Components/BackButton';
 
 type SettingsData = {
     notificationEmail: string;
     enableCareersPortal: boolean;
+    enableDiasporaPortal: boolean;
 };
 
 export default function Index({ initialSettings }: { initialSettings: SettingsData }) {
@@ -15,6 +16,7 @@ export default function Index({ initialSettings }: { initialSettings: SettingsDa
     const form = useForm<SettingsData>({
         notificationEmail: initialSettings?.notificationEmail || '',
         enableCareersPortal: Boolean(initialSettings?.enableCareersPortal),
+        enableDiasporaPortal: initialSettings?.enableDiasporaPortal !== false,
     });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -22,7 +24,7 @@ export default function Index({ initialSettings }: { initialSettings: SettingsDa
         form.put('/admin/settings', { preserveScroll: true });
     };
 
-    const formError = (form.errors as any).form || (form.errors as any).notificationEmail || (form.errors as any).enableCareersPortal;
+    const formError = (form.errors as any).form || (form.errors as any).notificationEmail || (form.errors as any).enableCareersPortal || (form.errors as any).enableDiasporaPortal;
     const successMessage = props.flash?.success;
 
     return (
@@ -77,9 +79,9 @@ export default function Index({ initialSettings }: { initialSettings: SettingsDa
                                 <div><div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#121A2D]">Careers &amp; Job Application Portal</span><span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${form.data.enableCareersPortal ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>{form.data.enableCareersPortal ? 'Enabled' : 'Disabled'}</span></div><p className="mt-1 max-w-xl text-xs text-gray-500">Show Careers in the public navigation, publish vacancies, and accept job applications. Disabling it hides the public module and blocks career admin routes.</p></div>
                                 <button type="button" role="switch" aria-checked={form.data.enableCareersPortal} aria-label="Enable Careers and Job Application Portal" onClick={() => form.setData('enableCareersPortal', !form.data.enableCareersPortal)} className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${form.data.enableCareersPortal ? 'bg-emerald-600' : 'bg-gray-200'}`}><span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${form.data.enableCareersPortal ? 'translate-x-5' : 'translate-x-0.5'}`} /></button>
                             </div>
-                            <div className="space-y-4 divide-y divide-gray-100">
-                                <div className="flex items-center justify-between gap-4 pt-4 first:pt-0"><div><div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#121A2D]">Client Portal Self-Registration</span><span className="rounded border border-gray-200 bg-gray-100 px-2 py-0.5 font-mono text-[10px] font-bold text-gray-600">Invite only</span></div><p className="mt-1 text-xs text-gray-500">Diaspora clients currently access projects through assigned access codes.</p></div><Users className="h-5 w-5 shrink-0 text-gray-300" /></div>
-                                <div className="flex items-center justify-between gap-4 pt-4"><div><div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#121A2D]">Project Management Module</span><span className="rounded border border-gray-200 bg-gray-100 px-2 py-0.5 font-mono text-[10px] font-bold text-gray-600">Coming later</span></div><p className="mt-1 text-xs text-gray-500">Advanced internal project tracking is not enabled in this release.</p></div><BriefcaseBusiness className="h-5 w-5 shrink-0 text-gray-300" /></div>
+                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                                <div><div className="flex items-center gap-2"><span className="text-sm font-semibold text-[#121A2D]">Diaspora Client Portal</span><span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${form.data.enableDiasporaPortal ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>{form.data.enableDiasporaPortal ? 'Enabled' : 'Disabled'}</span></div><p className="mt-1 max-w-xl text-xs text-gray-500">Show the public diaspora page and project access, and allow admins to manage diaspora client projects. Disabling it hides the public entry points and blocks related admin routes.</p></div>
+                                <button type="button" role="switch" aria-checked={form.data.enableDiasporaPortal} aria-label="Enable Diaspora Client Portal" onClick={() => form.setData('enableDiasporaPortal', !form.data.enableDiasporaPortal)} className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${form.data.enableDiasporaPortal ? 'bg-emerald-600' : 'bg-gray-200'}`}><span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${form.data.enableDiasporaPortal ? 'translate-x-5' : 'translate-x-0.5'}`} /></button>
                             </div>
                         </div>
                     )}

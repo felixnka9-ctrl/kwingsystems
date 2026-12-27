@@ -3,33 +3,41 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Setting;
+use App\Services\FeatureModules;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AdminSettingController extends AdminResourceController
 {
     protected string $model = Setting::class;
+
     protected string $title = 'Setting';
+
     protected string $resource = 'settings';
+
     protected array $rules = ['key' => 'required|string|max:190', 'value' => 'required|string'];
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $settings = Setting::query()->whereIn('key', ['notificationEmail', 'enableCareersPortal'])->pluck('value', 'key');
+        $settings = Setting::query()->where('key', 'notificationEmail')->value('value');
 
         return Inertia::render('Admin/Settings/Index', [
             'initialSettings' => [
-                'notificationEmail' => $settings->get('notificationEmail') ?: env('ADMIN_NOTIFICATION_EMAIL', config('mail.from.address', '')),
-                'enableCareersPortal' => $settings->get('enableCareersPortal') === 'true',
+                'notificationEmail' => $settings ?: env('ADMIN_NOTIFICATION_EMAIL', config('mail.from.address', '')),
+                'enableCareersPortal' => FeatureModules::enabled('careers'),
+                'enableDiasporaPortal' => FeatureModules::enabled('diaspora'),
             ],
         ]);
     }
 
-    public function updateAll(Request $request)
+    public function updateAll(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'notificationEmail' => ['required', 'string', 'max:2000'],
             'enableCareersPortal' => ['required', 'boolean'],
+            'enableDiasporaPortal' => ['required', 'boolean'],
         ]);
 
         $recipients = preg_split('/[,;\s]+/', $validated['notificationEmail'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -51,6 +59,10 @@ class AdminSettingController extends AdminResourceController
         Setting::updateOrCreate(
             ['key' => 'enableCareersPortal'],
             ['value' => $validated['enableCareersPortal'] ? 'true' : 'false'],
+        );
+        Setting::updateOrCreate(
+            ['key' => 'enableDiasporaPortal'],
+            ['value' => $validated['enableDiasporaPortal'] ? 'true' : 'false'],
         );
 
         return back()->with('success', 'System settings updated successfully.');

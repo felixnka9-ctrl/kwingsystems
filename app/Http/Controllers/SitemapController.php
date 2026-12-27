@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Models\Project;
-use App\Models\Setting;
+use App\Services\FeatureModules;
 use App\Support\DbSafe;
 use Illuminate\Http\Response;
 
@@ -15,8 +15,12 @@ class SitemapController extends Controller
         $urls = DbSafe::call(function () {
             $urls = collect(['/', '/about', '/services', '/projects', '/process', '/design-build', '/team', '/contact', '/insights']);
 
-            if (Setting::query()->where('key', 'enableCareersPortal')->value('value') === 'true') {
+            if (FeatureModules::enabled('careers')) {
                 $urls->push('/career');
+            }
+
+            if (FeatureModules::enabled('diaspora')) {
+                $urls->push('/diaspora');
             }
 
             return $urls
