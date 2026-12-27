@@ -7,7 +7,7 @@ import NavigationLoading from './Components/NavigationLoading';
 const appName = import.meta.env.VITE_APP_NAME || 'Kwing Systems';
 
 createInertiaApp({
-    title: (title) => `${title} | ${appName}`,
+    title: (title) => title ? `${title} | ${appName}` : appName,
     resolve: (name) => resolvePageComponent(`./Pages/${name}.tsx`, import.meta.glob('./Pages/**/*.tsx')),
     setup({ el, App, props }) {
         createRoot(el).render(<><NavigationLoading /><App {...props} /></>);
