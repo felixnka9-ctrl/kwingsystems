@@ -155,7 +155,7 @@ export default function DesignBuildPage() {
       </section>
 
       {/* ============================= INTRODUCTORY SECTION ============================= */}
-      <section className="py-20 px-6 lg:px-12 bg-white border-b border-pale-sand/50">
+      <section className="py-20 px-6 lg:px-12 bg-warm-white border-b border-pale-sand/50">
         <div className="mx-auto max-w-[1440px]">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
             <ScrollReveal>
@@ -247,17 +247,17 @@ export default function DesignBuildPage() {
       </section>
 
       {/* ============================= WHY CHOOSE KWING SYSTEMS ============================= */}
-      <section className="py-24 px-6 lg:px-12 bg-deep-navy text-warm-white border-t border-sand/20">
+      <section className="py-24 px-6 lg:px-12 bg-warm-white text-deep-navy border-t border-pale-sand/50">
         <div className="mx-auto max-w-[1440px]">
           <ScrollReveal>
             <div className="max-w-3xl mb-16">
-              <span className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-sand block mb-2">
+              <span className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-deep-navy block mb-2">
                 Why Kwing Systems
               </span>
               <h2 className="font-display text-3xl sm:text-5xl font-semibold">
                 Why Partner With Us For Your Build?
               </h2>
-              <p className="font-body mt-4 text-base text-pale-sand">
+              <p className="font-body mt-4 text-base text-charcoal">
                 We combine architectural sophistication with engineering discipline to build structures that endure.
               </p>
             </div>
@@ -333,17 +333,17 @@ export default function DesignBuildPage() {
       </section>
 
       {/* ============================= OUR COMMITMENT ============================= */}
-      <section className="py-24 px-6 lg:px-12 bg-deep-navy text-warm-white border-t border-sand/20">
+      <section className="py-24 px-6 lg:px-12 bg-warm-white text-deep-navy border-t border-pale-sand/50">
         <div className="mx-auto max-w-[1440px]">
           <ScrollReveal>
             <div className="text-center max-w-3xl mx-auto mb-16">
-              <span className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-sand block mb-2">
+              <span className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-deep-navy block mb-2">
                 Uncompromising Standards
               </span>
-              <h2 className="font-display text-3xl sm:text-5xl font-semibold text-warm-white">
+              <h2 className="font-display text-3xl sm:text-5xl font-semibold text-deep-navy">
                 Our Commitment To You
               </h2>
-              <p className="font-body mt-4 text-base text-pale-sand">
+              <p className="font-body mt-4 text-base text-charcoal">
                 Every project we undertake is governed by strict commitments to protect your financial and structural investment.
               </p>
             </div>

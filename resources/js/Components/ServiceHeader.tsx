@@ -5,12 +5,14 @@ interface ServiceHeaderProps {
     eyebrow?: string;
     title?: string;
     description?: string;
+    backgroundImage?: string;
 }
 export default function ServiceHeader({
     children,
     eyebrow = 'What we do',
     title = 'Design and build, together.',
     description = '',
+    backgroundImage,
 }: ServiceHeaderProps) {
     const headerRef = useRef<HTMLElement | null>(null);
 
@@ -57,8 +59,13 @@ export default function ServiceHeader({
         <section
             ref={headerRef}
             className="relative overflow-hidden border-b border-sand/20 bg-deep-navy px-4 py-8 text-warm-white fade-up sm:px-6 sm:py-14 lg:px-12 lg:py-16"
+            style={backgroundImage ? {
+                backgroundImage: `url("${backgroundImage}")`,
+                backgroundPosition: 'center',
+                backgroundSize: 'cover',
+            } : undefined}
         >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(210,184,150,0.16),transparent_38%),linear-gradient(110deg,rgba(18,26,45,1),rgba(18,26,45,0.92))]" />
+            <div className={`pointer-events-none absolute inset-0 ${backgroundImage ? 'bg-linear-to-r from-deep-navy/85 via-deep-navy/60 to-deep-navy/30' : 'bg-[radial-gradient(circle_at_top_right,rgba(210,184,150,0.16),transparent_38%),linear-gradient(110deg,rgba(18,26,45,1),rgba(18,26,45,0.92))]'}`} />
             <div className="relative mx-auto max-w-[1440px]">{children ?? fallbackContent}</div>
         </section>
     );
