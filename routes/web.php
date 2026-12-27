@@ -40,6 +40,7 @@ Route::get('/media/db/{id}', [MediaController::class, 'database'])->name('media.
 Route::get('/media/model/{type}/{id}', [MediaController::class, 'model'])->name('media.model');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/featured-projects', [HomeController::class, 'featuredProjects'])->name('home.featured-projects');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/process', [PageController::class, 'process'])->name('process');
 Route::get('/design-build', [PageController::class, 'designBuild'])->name('design-build');

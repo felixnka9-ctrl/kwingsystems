@@ -5,10 +5,18 @@ import ProjectGallery from '../../Components/ProjectGallery';
 import PublicLayout from '../../Layouts/PublicLayout';
 import { getImageUrl } from '../../lib/getImageUrl';
 import { Project } from '../../types/models';
-import ContentSkeleton from '../../Components/ContentSkeleton';
 
 export default function Show({ project, dataAvailable = true }: { project: Project | null; dataAvailable?: boolean }) {
-    if (!dataAvailable || !project) return <PublicLayout><main className="min-h-screen bg-warm-white px-6 py-20"><div className="mx-auto max-w-6xl"><BackButton href="/projects" label="Back to Projects"/><div className="mt-10"><ContentSkeleton count={1}/></div></div></main></PublicLayout>;
+    if (!dataAvailable || !project) {
+        return (
+            <PublicLayout>
+                <main className="mx-auto min-h-[50vh] max-w-6xl px-6 py-20">
+                    <BackButton href="/projects" label="Back to Projects" />
+                    <p className="mt-10">This project is temporarily unavailable. Please try again shortly.</p>
+                </main>
+            </PublicLayout>
+        );
+    }
     const galleryImages = project.gallery_images || [];
 
     return (

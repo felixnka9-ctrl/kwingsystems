@@ -190,7 +190,7 @@ export default function Form({ title, item }: { title: string; item?: any }) {
                         <label className="block text-sm font-medium text-gray-700">Detailed Description (for detail page)<textarea rows={6} value={form.detailedDescription} onChange={(event) => update('detailedDescription', event.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5" /></label>
                     </section>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={form.showOnHomepage} onChange={(event) => update('showOnHomepage', event.target.checked)} className="h-4 w-4 rounded border-gray-300" />Show on homepage</label>
+                    <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={form.showOnHomepage} onChange={(event) => update('showOnHomepage', event.target.checked)} className="h-4 w-4 rounded border-gray-300" />Feature this project on the homepage</label>
 
                     <div className="flex justify-end gap-3 border-t border-gray-200 pt-4"><BackButton variant="admin" href="/admin/projects" label="Cancel" /><button type="submit" disabled={pending} className="rounded-lg bg-[#121A2D] px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{pending ? (edit ? 'Updating…' : 'Saving…') : (edit ? 'Update Project' : 'Create Project')}</button></div>
                 </form>

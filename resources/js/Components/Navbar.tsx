@@ -16,6 +16,15 @@ const navLinks = [
 export default function Navbar({ careersEnabled = false }: { careersEnabled?: boolean }) {
     const { url } = usePage();
     const pathname = url.split('?')[0];
+    const isHome = pathname.split('#')[0] === '/';
+    const [atTop, setAtTop] = useState(true);
+    useEffect(() => {
+        if (!isHome) return;
+        const updateHeader = () => setAtTop(window.scrollY < 32);
+        updateHeader();
+        window.addEventListener('scroll', updateHeader, { passive: true });
+        return () => window.removeEventListener('scroll', updateHeader);
+    }, [isHome]);
     const [isOpen, setIsOpen] = useState(false);
     const previousPathname = useRef(pathname);
 
@@ -52,17 +61,21 @@ export default function Navbar({ careersEnabled = false }: { careersEnabled?: bo
         <>
             <nav
                 id="nav"
-                className="sticky top-0 left-0 right-0 z-50 bg-deep-navy/95 shadow-lg backdrop-blur-md"
+                className={`top-0 left-0 right-0 z-50 transition-colors ${isHome ? 'fixed' : 'sticky'} ${isHome && atTop && !isOpen ? 'bg-transparent' : 'bg-deep-navy/95 shadow-lg backdrop-blur-md'}`}
             >
                 <div className="flex items-center justify-between px-6 lg:px-12 h-14 lg:h-16 max-w-[1440px] mx-auto">
                     <Link
                         href="/"
-                        className="font-display text-xl lg:text-2xl text-warm-white tracking-tight hover:text-sand transition-colors flex-shrink-0"
+                        className="flex shrink-0 items-center gap-2.5 text-warm-white transition-colors hover:text-sand"
                     >
-                        Kwing Systems
+                        <img src="/assets/images/kwing-mark.webp" alt="" width="40" height="40" className="size-8 xl:size-10" />
+                        <span className="flex flex-col">
+                            <span className="text-lg font-semibold leading-tight tracking-tight xl:text-xl">Kwing Systems</span>
+                            <span className="text-[10px] font-medium xl:text-[11px]">One Stop Design &amp; Build Partner</span>
+                        </span>
                     </Link>
 
-                    <div className="hidden lg:flex items-center gap-6 xl:gap-8">
+                    <div className="hidden lg:flex items-center gap-3 xl:gap-6">
                         {links.map((link) => {
                             const isActive = pathname === link.href;
 
@@ -70,7 +83,7 @@ export default function Navbar({ careersEnabled = false }: { careersEnabled?: bo
                                 <Link
                                     key={link.href}
                                     href={link.href}
-                                    className={`font-body text-sm font-medium tracking-wide transition-colors duration-200 hover:text-sand relative group ${
+                                    className={`font-body text-xs xl:text-sm font-medium tracking-wide transition-colors duration-200 hover:text-sand relative group ${
                                         isActive ? 'text-sand' : 'text-warm-white/90'
                                     }`}
                                 >
