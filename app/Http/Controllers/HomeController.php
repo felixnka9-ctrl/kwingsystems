@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Partner;
 use App\Models\Project;
 use App\Models\Service;
-use App\Models\Setting;
 use App\Models\Testimonial;
+use App\Services\FeatureModules;
 use App\Services\PublicServicesCatalog;
 use App\Support\DbSafe;
 use Illuminate\Http\JsonResponse;
@@ -27,12 +27,7 @@ class HomeController extends Controller
             ),
             'testimonials' => $testimonials['value'], 'testimonialsAvailable' => $testimonials['available'],
             'partners' => $partners['value'], 'partnersAvailable' => $partners['available'],
-            'careersEnabled' => DbSafe::call(
-                fn () => Setting::query()
-                    ->where('key', 'enableCareersPortal')
-                    ->value('value') === 'true',
-                false,
-            ),
+            'careersEnabled' => FeatureModules::enabled('careers'),
         ]);
     }
 
